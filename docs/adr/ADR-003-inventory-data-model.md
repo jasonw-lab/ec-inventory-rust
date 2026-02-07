@@ -1,7 +1,7 @@
 # ADR-003 在庫データモデル設計
 
 ## メタデータ
-- **ステータス:** 提案中
+- **ステータス:** 承認済み
 - **日付:** 2026-02-05
 - **決定者:** アーキテクチャチーム
 - **依存:** ADR-001 (MySQL/SeaORM)
@@ -24,15 +24,15 @@ SKUごとの現在の在庫数を管理する。
 
 | カラム名 | 型 | 制約 | 説明 |
 |---|---|---|---|
-| `sku_id` | BIGINT UNSIGNED | PK | SKU識別子 |
-| `quantity` | INT | NOT NULL | **販売可能在庫数** (負数を許容しないチェック制約を入れるかどうかは要検討、アプリ側で制御) |
+| `sku_id` | BIGINT UNSIGNED | PK | SKU識別子 (外部キーなし: マスターは別サービス) |
+| `quantity` | INT | NOT NULL | **販売可能在庫数** |
 | `last_updated_at` | DATETIME | NOT NULL | 最終更新日時 |
 
-- **決定:** `on_hand` (物理在庫) と `reserved` (引当) の分離は行わず、**`quantity` (Available)** 1カラムで管理する。
-- **理由:**
-    - 要件が「販売可能在庫を単一の数として扱う」と定義されているため。
-    - 計算(`on_hand - reserved`)が不要で、参照(Read)および更新(Write)時のロック判定がシンプルかつ高速になる。
-    - 将来予約在庫が必要になった場合は、カラム追加 (`reserved_qty`) またはテーブル分離で対応可能。
+- **INDEX:** PRIMARY KEY (`sku_id`)
+- **制約:** `CHECK (quantity >= 0)` (DBレベルでの売り越し防止)
+- **決定:** 
+  - `on_hand` (物理在庫) と `reserved` (引当) の分離は行わず、**`quantity` (Available)** 1カラムで管理する。
+  - SKUマスターは別サービス管理のため、FK制約は設けない。
 
 ### 2. 冪等性制御用テーブル
 操作の重複排除を行うためのテーブルを定義する。
@@ -43,22 +43,37 @@ SKUごとの現在の在庫数を管理する。
 | `operation_id` | VARCHAR(128) | PK | 操作ID (クライアント生成) |
 | `sku_id` | BIGINT UNSIGNED | NOT NULL | 操作対象SKU |
 | `type` | ENUM | NOT NULL | 操作種別 ('DECREASE', 'COMPENSATE') |
-| `status` | ENUM | NOT NULL | 処理結果 ('APPLIED', 'SKIPPED_DUPLICATE', 'FAILED') |
+| `quantity` | INT | NOT NULL | 処理数量 (過剰補償防止用) |
+| `target_operation_id` | VARCHAR(128) | NULL | 補償対象ID (補償時のみ) |
+| `status` | ENUM | NOT NULL | 処理結果 ('APPLIED', 'FAILED') |
 | `created_at` | DATETIME | NOT NULL | 作成日時 (TTL用) |
 
-### 3. (Optional) 監査ログテーブル
+- **INDEX:** 
+  - PRIMARY KEY (`operation_id`)
+  - UNIQUE KEY (`operation_id`, `sku_id`) - 同一IDでのSKU不一致防止
+  - INDEX (`created_at`) - TTLクリーンアップ用
+- **運用:** 7日経過したレコードを定期バッチで削除する。
+
+### 3. 監査ログテーブル
 在庫変動の全履歴を記録する（要件 6.3 参照）。
 
 #### テーブル: `inventory_ledger`
 | カラム名 | 型 | 制約 | 説明 |
 |---|---|---|---|
 | `id` | BIGINT | PK, AUTO_INCREMENT | ログID |
-| `operation_id` | VARCHAR(128) | KEY | 関連操作ID |
-| `sku_id` | BIGINT UNSIGNED | | 対象SKU |
+| `operation_id` | VARCHAR(128) | NOT NULL | 関連操作ID |
+| `sku_id` | BIGINT UNSIGNED | NOT NULL | 対象SKU |
+| `operation_type` | ENUM | NOT NULL | 操作種別 ('DECREASE', 'COMPENSATE', 'INITIAL_LOAD', 'ADJUSTMENT') |
 | `change_amount` | INT | NOT NULL | 変動量 (例: -1, +5) |
 | `before_quantity` | INT | NOT NULL | 変更前の在庫数 |
 | `after_quantity` | INT | NOT NULL | 変更後の在庫数 |
 | `created_at` | DATETIME | NOT NULL | 記録日時 |
+
+- **INDEX:**
+  - PRIMARY KEY (`id`)
+  - INDEX (`operation_id`) - 追跡用
+  - INDEX (`sku_id`, `created_at` DESC) - SKU別履歴参照用
+- **備考:** 主キーはPhase 1では `AUTO_INCREMENT` を採用するが、将来的なシャーディング等の要件が出た場合はSnowflake ID等を検討する。
 
 ## 代替案の検討
 
@@ -70,6 +85,9 @@ SKUごとの現在の在庫数を管理する。
 ## 影響
 - **ポジティブ:** シンプルな構造により、開発速度と実行速度（クエリの単純さ）が向上する。
 - **ネガティブ:** 「物理的にはあるが予約済み」といった状態を区別できないため、WMS同期時には変換ロジックが必要になる可能性がある。
+
+## 将来の拡張
+- **楽観ロック:** 必要に応じて `inventory_items` に `version` カラムを追加し、CAS (Compare-And-Swap) 制御を導入する。
 
 ## 次のアクション
 - `inventory_v1.sql` (DDL) の作成。

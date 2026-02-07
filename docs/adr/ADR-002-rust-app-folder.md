@@ -2,10 +2,10 @@
 
 | 項目 | 内容 |
 |------|------|
-| ステータス | 提案 |
+| ステータス | 承認済み |
 | 決定日 | - |
-| 更新日 | 2026-02-04 |
-| 関連ADR | ADR-001 技術スタック選定 |
+| 更新日 | 2026-02-05 |
+| 関連ADR | ADR-001 技術スタック選定, ADR-003, ADR-005 |
 
 ---
 
@@ -51,7 +51,7 @@ apps/inventory-service/
 │   │   │   ├── mod.rs
 │   │   │   ├── request.rs
 │   │   │   └── response.rs
-│   │   ├── error.rs            # APIエラー型・変換
+│   │   ├── error.rs            # APIエラー型・変換 (IntoResponse)
 │   │   └── middleware/         # ミドルウェア
 │   │       ├── mod.rs
 │   │       └── tracing.rs      # リクエストトレーシング
@@ -60,45 +60,43 @@ apps/inventory-service/
 │   │   ├── mod.rs
 │   │   ├── inventory.rs        # 在庫エンティティ/値オブジェクト
 │   │   ├── ledger.rs           # 台帳エンティティ
-│   │   ├── idempotency.rs      # 冪等性キー
+│   │   ├── idempotency.rs      # 冪等性モデル
 │   │   └── error.rs            # ドメインエラー
 │   │
 │   ├── service/                # ユースケース/アプリケーションサービス
 │   │   ├── mod.rs
-│   │   ├── inventory_service.rs    # 在庫操作ユースケース
-│   │   ├── idempotency_service.rs  # 冪等性チェック
+│   │   ├── inventory_service.rs    # 在庫操作ユースケース（トランザクション管理）
+│   │   ├── idempotency.rs          # 冪等性チェックヘルパー
 │   │   └── traits.rs               # サービストレイト（DI用）
 │   │
 │   ├── repository/             # データアクセス（SeaORM）
 │   │   ├── mod.rs
-│   │   ├── inventory_repo.rs   # 在庫リポジトリ
-│   │   ├── ledger_repo.rs      # 台帳リポジトリ
-│   │   ├── idempotency_repo.rs # 冪等性レコードリポジトリ
-│   │   └── traits.rs           # リポジトリトレイト（DI用）
+│   │   ├── inventory_repo.rs   # 在庫リポジトリ実装 (pub(crate))
+│   │   ├── ledger_repo.rs      # 台帳リポジトリ実装 (pub(crate))
+│   │   ├── idempotency_repo.rs # 冪等性リポジトリ実装 (pub(crate))
+│   │   └── traits.rs           # リポジトリトレイト（pub）
 │   │
-│   ├── infrastructure/         # 外部依存（DB接続、トレーシング等）
-│   │   ├── mod.rs
-│   │   ├── database.rs         # コネクションプール
-│   │   └── tracing.rs          # ログ/トレース初期化
-│   │
-│   └── entity/                 # SeaORM生成エンティティ
+│   └── infrastructure/         # 外部依存（DB接続、Persistence等）
 │       ├── mod.rs
-│       ├── inventory_stocks.rs
-│       ├── idempotency_records.rs
-│       └── inventory_ledger.rs
+│       ├── persistence/
+│       │   ├── database.rs     # コネクションプール
+│       │   └── entity/         # SeaORM生成エンティティ (infra層扱い)
+│       │       ├── mod.rs
+│       │       ├── inventory_items.rs
+│       │       ├── idempotency_records.rs
+│       │       └── inventory_ledger.rs
+│       └── tracing.rs          # ログ/トレース初期化
 │
-├── tests/                      # 統合テスト
+├── tests/                      # 統合テスト (E2E)
 │   ├── common/
 │   │   └── mod.rs              # テストユーティリティ
 │   ├── api_tests.rs            # APIエンドポイントテスト
-│   └── service_tests.rs        # サービス層テスト
-│
+│   └── fixtures/               # テストデータ
 ├── migrations/                 # DBマイグレーション
 │   └── ...
-│
 └── docker/
     ├── Dockerfile
-    └── docker-compose.yml      # ローカル開発用
+    └── docker-compose.yml
 ```
 
 ---
@@ -114,241 +112,83 @@ apps/inventory-service/
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                      api/ (HTTP層)                          │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐         │
-│  │  handlers/  │  │    dto/     │  │   error.rs  │         │
-│  └─────────────┘  └─────────────┘  └─────────────┘         │
+│  DTO -> Domain/Command 変換                                 │
 └─────────────────────────────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                    service/ (ユースケース層)                 │
-│  ┌───────────────────────┐  ┌───────────────────────┐       │
-│  │  inventory_service.rs │  │ idempotency_service.rs│       │
-│  └───────────────────────┘  └───────────────────────┘       │
+│  トランザクション管理・冪等性チェック                          │
 └─────────────────────────────────────────────────────────────┘
                               │
               ┌───────────────┼───────────────┐
               ▼               ▼               ▼
 ┌─────────────────┐  ┌─────────────┐  ┌─────────────────────┐
 │    domain/      │  │ repository/ │  │   infrastructure/   │
-│  (ビジネス      │  │ (データ     │  │   (外部依存)        │
-│   ロジック)     │  │  アクセス)  │  │                     │
+│  (ビジネス      │  │ (Trait公開) │  │   (外部依存)        │
+│   ロジック)     │  │             │  │   persistence/usage │
 └─────────────────┘  └─────────────┘  └─────────────────────┘
-        │                    │
+        │                    │ (impl)
         │                    ▼
         │            ┌─────────────┐
-        │            │   entity/   │
+        │            │ infra/entity│
         │            │ (SeaORM)    │
         │            └─────────────┘
         │                    │
         └────────────────────┘
-                    ※参照のみ（依存なし）
+                    ※参照のみ（依存なし）、変換はRepoで行う
 ```
 
 ### 依存方向のルール
 
 | レイヤー | 依存可能 | 依存不可 |
 |---------|---------|---------|
-| api | service, domain, dto | repository, entity |
+| api | service, domain, dto | repository, entity, infrastructure |
 | service | domain, repository(trait), infrastructure | api, entity直接 |
-| repository | domain, entity, infrastructure | api, service |
+| repository | domain, infrastructure(entity) | api, service |
 | domain | なし（Pure Rust） | 全て |
-| entity | SeaORMのみ | 全て |
+| infrastructure | sea-orm, external libs | service, api |
 
 ---
 
-## 各モジュールの責務
+## 各モジュールの責務詳細
 
-### config/
+### エラーハンドリング
+`thiserror` を使用し、エラー変換チェーンを構築する。
+`DomainError` -> `ServiceError` -> `ApiError`
 
-- 環境変数の読み込み（`envy` or `config` crate）
-- 設定値の型定義とバリデーション
+- **api/error.rs**: `IntoResponse` を実装し、ステータスコードへのマッピングを行う。
 
-```rust
-// config/settings.rs
-pub struct Settings {
-    pub database_url: String,
-    pub server_port: u16,
-    pub log_level: String,
-    pub idempotency_ttl_days: u32,
-}
-```
-
-### api/
-
-- HTTPリクエストの受付・レスポンス返却
-- 入力バリデーション（DTOレベル）
-- エラーのHTTPステータスコードへの変換
-- リクエストトレーシング
-
-### domain/
-
-- ビジネスルールの表現（Pure Rust、外部依存なし）
-- エンティティ・値オブジェクトの定義
-- ドメインエラーの定義
-
-```rust
-// domain/inventory.rs
-pub struct SkuId(u64);
-pub struct Quantity(i32);
-
-impl Quantity {
-    pub fn new(value: i32) -> Result<Self, DomainError> {
-        if value <= 0 {
-            return Err(DomainError::InvalidQuantity);
-        }
-        Ok(Self(value))
-    }
-}
-```
-
-### service/
-
-- ユースケースの実装（トランザクション境界）
-- リポジトリの協調
-- 冪等性チェックの呼び出し
+### トランザクション管理
+Service層が責務を持つ。Repositoryにはトランザクション参照 (`&DatabaseTransaction`) を渡す。
 
 ```rust
 // service/inventory_service.rs
-pub struct InventoryService<R: InventoryRepository, I: IdempotencyRepository> {
-    inventory_repo: R,
-    idempotency_repo: I,
-}
-
-impl<R, I> InventoryService<R, I>
-where
-    R: InventoryRepository,
-    I: IdempotencyRepository,
-{
-    pub async fn decrease(&self, cmd: DecreaseCommand) -> Result<DecreaseResult, ServiceError> {
-        // 1. 冪等性チェック
-        // 2. 在庫取得（FOR UPDATE）
-        // 3. 在庫減算
-        // 4. 台帳記録
-        // 5. 冪等性レコード保存
-    }
+pub async fn decrease(&self, cmd: DecreaseCmd) -> Result<DecreaseResult, ServiceError> {
+    let txn = self.db.begin().await?;
+    self.inventory_repo.find_for_update(&txn, cmd.sku_id).await?; // txnを渡す
+    // ...
+    txn.commit().await?;
 }
 ```
 
-### repository/
+### インフラ層 (infrastructure)
+将来の拡張を見据え、以下のサブモジュール配置を想定する。
+- `persistence/`: DB関連 (SeaORM Entity含む)
+- `messaging/`: 非同期メッセージング (Kafka/Seata等)
+- `cache/`: Redisキャッシュ等
 
-- データアクセスの抽象化（トレイト定義）
-- SeaORMを使った具体実装
-- トランザクション管理
+### モジュール可視性 (Visibility)
+- **public**: `domain`, `service` (usecase), `repository::traits`
+- **private (pub(crate))**: `repository::impl` (詳細は隠蔽), `infrastructure::entity`
 
-```rust
-// repository/traits.rs
-#[async_trait]
-pub trait InventoryRepository: Send + Sync {
-    async fn find_by_sku_id_for_update(&self, sku_id: SkuId) -> Result<Option<Stock>, RepoError>;
-    async fn update_quantity(&self, sku_id: SkuId, new_qty: Quantity) -> Result<(), RepoError>;
-}
-```
+### テスト戦略
 
-### entity/
+| レイヤー | テスト種別 | 配置場所 | 備考 |
+|---------|-----------|---------|------|
+| domain | ユニットテスト | `src/domain/**/mod.rs` | Pure Rust、高速 |
+| service | ユニットテスト | `src/service/**/mod.rs` | RepoをMock化 |
+| repository | 統合テスト | `tests/repository_tests.rs` | 実DB + TestContainers |
+| api | E2Eテスト | `tests/api_tests.rs` | 実DB + HTTP Request |
 
-- SeaORM CLI で自動生成
-- 手動編集は避ける（再生成時に上書きされる）
-
-```bash
-# エンティティ生成コマンド
-sea-orm-cli generate entity \
-  -u mysql://user:pass@localhost/inventory \
-  -o src/entity
-```
-
----
-
-## テスト戦略
-
-| レイヤー | テスト種別 | モック対象 |
-|---------|-----------|-----------|
-| domain | ユニットテスト | なし（Pure Rust） |
-| service | ユニットテスト | repository（トレイト） |
-| repository | 統合テスト | 実DB（テストコンテナ） |
-| api | 統合テスト | 実DB or モックサービス |
-
-### テストディレクトリ構成
-
-```
-tests/
-├── common/
-│   └── mod.rs           # テストユーティリティ、DB接続ヘルパー
-├── api_tests.rs         # エンドポイントのE2Eテスト
-├── service_tests.rs     # サービス層のユニットテスト
-└── fixtures/
-    └── test_data.sql    # テストデータ
-```
-
----
-
-## 将来の拡張
-
-### Cargo Workspace への移行
-
-複数クレートに分割する場合：
-
-```
-ec-inventory-rust/
-├── Cargo.toml           # Workspace定義
-├── apps/
-│   └── inventory-service/
-│       └── Cargo.toml   # [[bin]]
-├── libs/
-│   ├── domain/
-│   │   └── Cargo.toml   # 共通ドメイン
-│   └── common/
-│       └── Cargo.toml   # 共通ユーティリティ
-```
-
-**移行条件**:
-- 他サービスとドメインモデルを共有する場合
-- ビルド時間短縮が必要な場合
-
----
-
-## 代替案
-
-### 代替案1: フラット構成
-
-```
-src/
-├── main.rs
-├── handlers.rs
-├── models.rs
-├── db.rs
-└── ...
-```
-
-**却下理由**: スケーラビリティ不足、責務の混在
-
-### 代替案2: DDD風の集約単位
-
-```
-src/
-├── inventory/
-│   ├── domain.rs
-│   ├── service.rs
-│   ├── repository.rs
-│   └── handler.rs
-└── ...
-```
-
-**却下理由**: 在庫管理は単一ドメインのため過剰設計
-
----
-
-## 結果
-
-- **レイヤードアーキテクチャ**により責務が明確化
-- **依存方向の制約**によりテスト容易性を確保
-- **トレイトによるDI**で柔軟なテスト・拡張が可能
-- 将来のWorkspace移行パスを確保
-
----
-
-## 参考資料
-
-- [Rust API Guidelines](https://rust-lang.github.io/api-guidelines/)
-- [SeaORM Documentation](https://www.sea-ql.org/SeaORM/)
-- [Axum Examples](https://github.com/tokio-rs/axum/tree/main/examples)
+**テストデータ:** `migrations` でスキーマ適用後、`tests/fixtures/*.sql` をロードしてテスト毎にクリーンな状態を作る。
