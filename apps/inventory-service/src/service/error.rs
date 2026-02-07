@@ -44,6 +44,10 @@ pub enum ServiceError {
     #[error("invalid operation type: expected {expected}, got {actual}")]
     InvalidOperationType { expected: String, actual: String },
 
+    /// Concurrency conflict (optimistic lock failure)
+    #[error("concurrency conflict: {0}")]
+    ConcurrencyConflict(String),
+
     /// Database error
     #[error("database error: {0}")]
     Database(String),
@@ -139,4 +143,34 @@ pub struct InventoryResult {
     pub quantity: i32,
     /// Last updated timestamp
     pub last_updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Result of inventory detail query (admin).
+#[derive(Debug, Clone)]
+pub struct InventoryDetailResult {
+    /// The SKU ID
+    pub sku_id: u64,
+    /// Current quantity
+    pub quantity: i32,
+    /// Created timestamp
+    pub created_at: chrono::DateTime<chrono::Utc>,
+    /// Last updated timestamp
+    pub last_updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Result of inventory adjustment operation (admin).
+#[derive(Debug, Clone)]
+pub struct AdjustmentResult {
+    /// The operation ID
+    pub operation_id: String,
+    /// The SKU ID
+    pub sku_id: u64,
+    /// Whether this was a replay
+    pub is_replay: bool,
+    /// Quantity before adjustment
+    pub before_quantity: i32,
+    /// Quantity after adjustment
+    pub after_quantity: i32,
+    /// Timestamp of adjustment
+    pub adjusted_at: chrono::DateTime<chrono::Utc>,
 }

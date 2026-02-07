@@ -13,7 +13,7 @@ use crate::repository::{
     IdempotencyRepository, InventoryRepository, LedgerRepository,
 };
 
-use super::error::{CompensateResult, DecreaseResult, InventoryResult, ServiceError};
+use super::error::{AdjustmentResult, CompensateResult, DecreaseResult, InventoryDetailResult, InventoryResult, ServiceError};
 
 /// Inventory service for managing stock operations.
 pub struct InventoryService<I, D, L>
@@ -332,6 +332,158 @@ where
             sku_id: sku_id.value(),
             quantity: item.quantity.value(),
             last_updated_at: item.last_updated_at,
+        })
+    }
+
+    /// Gets the full inventory item for admin display.
+    #[instrument(skip(self), fields(sku_id = %sku_id))]
+    pub async fn get_inventory_detail(&self, sku_id: SkuId) -> Result<InventoryDetailResult, ServiceError> {
+        let item = self
+            .inventory_repo
+            .find_by_id(sku_id)
+            .await?
+            .ok_or(ServiceError::SkuNotFound(sku_id.value()))?;
+
+        Ok(InventoryDetailResult {
+            sku_id: sku_id.value(),
+            quantity: item.quantity.value(),
+            created_at: item.created_at,
+            last_updated_at: item.last_updated_at,
+        })
+    }
+
+    /// Adjusts inventory (increase or decrease) with reason.
+    /// Used by admin for manual adjustments.
+    #[instrument(skip(self), fields(operation_id = %operation_id, sku_id = %sku_id, change = change))]
+    pub async fn adjust(
+        &self,
+        operation_id: OperationId,
+        sku_id: SkuId,
+        change: i32,
+        reason: String,
+        expected_last_updated_at: chrono::DateTime<chrono::Utc>,
+    ) -> Result<AdjustmentResult, ServiceError> {
+        let now = Utc::now();
+
+        // Start transaction
+        let txn = self.db.begin().await.map_err(|e| {
+            ServiceError::Database(format!("failed to start transaction: {}", e))
+        })?;
+
+        // Check idempotency
+        if let Some(existing) = self.idempotency_repo.find_by_id(&txn, &operation_id).await? {
+            if existing.conflicts_with(sku_id, OperationType::Adjustment, change.abs(), None) {
+                txn.rollback().await.ok();
+                return Err(ServiceError::OperationIdConflict(
+                    operation_id.value().to_string(),
+                ));
+            }
+
+            // Idempotent replay
+            txn.rollback().await.ok();
+            info!("idempotent replay detected");
+
+            let item = self.inventory_repo.find_by_id(sku_id).await?;
+            let current_quantity = item.map(|i| i.quantity.value()).unwrap_or(0);
+
+            return Ok(AdjustmentResult {
+                operation_id: operation_id.value().to_string(),
+                sku_id: sku_id.value(),
+                is_replay: true,
+                before_quantity: current_quantity, // Note: We don't have the original before/after in replay
+                after_quantity: current_quantity,
+                adjusted_at: existing.created_at,
+            });
+        }
+
+        // Acquire pessimistic lock
+        let mut item = self
+            .inventory_repo
+            .find_for_update(&txn, sku_id)
+            .await?
+            .ok_or(ServiceError::SkuNotFound(sku_id.value()))?;
+
+        // Optimistic lock check
+        if item.last_updated_at != expected_last_updated_at {
+            txn.rollback().await.ok();
+            return Err(ServiceError::ConcurrencyConflict(
+                "inventory has been modified by another operation".to_string(),
+            ));
+        }
+
+        let before_quantity = item.quantity.value();
+
+        // Apply adjustment
+        if change > 0 {
+            item.increase(change, now)?;
+        } else if change < 0 {
+            let abs_change = change.abs();
+            if before_quantity < abs_change {
+                // Record failed operation
+                let failed_record = IdempotencyRecord::new_failed(
+                    operation_id.clone(),
+                    sku_id,
+                    OperationType::Adjustment,
+                    abs_change,
+                    None,
+                    "INSUFFICIENT_STOCK".to_string(),
+                    format!("available={}, requested={}", before_quantity, abs_change),
+                    now,
+                );
+                self.idempotency_repo.insert(&txn, &failed_record).await?;
+                txn.commit().await.map_err(|e| {
+                    ServiceError::Database(format!("failed to commit transaction: {}", e))
+                })?;
+
+                return Err(ServiceError::InsufficientStock {
+                    available: before_quantity,
+                    requested: abs_change,
+                });
+            }
+            item.decrease(abs_change, now)?;
+        }
+
+        self.inventory_repo.update(&txn, &item).await?;
+
+        let after_quantity = item.quantity.value();
+
+        // Record successful operation
+        let record = IdempotencyRecord::new_applied(
+            operation_id.clone(),
+            sku_id,
+            OperationType::Adjustment,
+            change.abs(),
+            None,
+            now,
+        );
+        self.idempotency_repo.insert(&txn, &record).await?;
+
+        // Record audit log
+        let ledger_entry = LedgerEntry::new_adjustment(
+            operation_id.clone(),
+            sku_id,
+            change,
+            before_quantity,
+            after_quantity,
+            reason,
+            now,
+        );
+        self.ledger_repo.insert(&txn, &ledger_entry).await?;
+
+        // Commit transaction
+        txn.commit().await.map_err(|e| {
+            ServiceError::Database(format!("failed to commit transaction: {}", e))
+        })?;
+
+        info!(before = before_quantity, after = after_quantity, change = change, "inventory adjusted");
+
+        Ok(AdjustmentResult {
+            operation_id: operation_id.value().to_string(),
+            sku_id: sku_id.value(),
+            is_replay: false,
+            before_quantity,
+            after_quantity,
+            adjusted_at: now,
         })
     }
 }

@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction,
-    EntityTrait, QueryFilter, QueryOrder, QuerySelect, Set,
+    EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
 use crate::domain::{LedgerEntry, OperationId, OperationType, SkuId};
@@ -102,5 +102,14 @@ impl LedgerRepository for LedgerRepositoryImpl {
             .await?;
 
         models.into_iter().map(Self::to_domain).collect()
+    }
+
+    async fn count_by_sku(&self, sku_id: SkuId) -> Result<u64, RepositoryError> {
+        let count = inventory_ledger::Entity::find()
+            .filter(inventory_ledger::Column::SkuId.eq(sku_id.value() as i64))
+            .count(&self.db)
+            .await?;
+
+        Ok(count)
     }
 }

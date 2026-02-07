@@ -4,14 +4,14 @@ use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseConnection, DatabaseTransaction,
-    EntityTrait, QueryFilter, Set, Statement,
+    EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set, Statement,
 };
 
 use crate::domain::{InventoryItem, Quantity, SkuId};
 use crate::infrastructure::persistence::entity::inventory_items;
 
 use super::error::RepositoryError;
-use super::traits::InventoryRepository;
+use super::traits::{InventoryFilter, InventoryRepository, InventorySort, StockStatusFilter};
 
 /// MySQL implementation of InventoryRepository.
 pub struct InventoryRepositoryImpl {
@@ -126,5 +126,80 @@ impl InventoryRepository for InventoryRepositoryImpl {
 
         active_model.insert(txn).await?;
         Ok(())
+    }
+
+    async fn find_list(
+        &self,
+        filter: &InventoryFilter,
+        sort: InventorySort,
+        offset: u64,
+        limit: u64,
+    ) -> Result<Vec<InventoryItem>, RepositoryError> {
+        let mut query = inventory_items::Entity::find();
+
+        // Apply SKU ID filter
+        if let Some(sku_id) = filter.sku_id {
+            query = query.filter(inventory_items::Column::SkuId.eq(sku_id as i64));
+        }
+
+        // Apply stock status filter
+        if let Some(status) = &filter.stock_status {
+            query = match status {
+                StockStatusFilter::OutOfStock => {
+                    query.filter(inventory_items::Column::Quantity.eq(0))
+                }
+                StockStatusFilter::LowStock(threshold) => {
+                    query.filter(inventory_items::Column::Quantity.gt(0))
+                        .filter(inventory_items::Column::Quantity.lt(*threshold))
+                }
+                StockStatusFilter::Normal(threshold) => {
+                    query.filter(inventory_items::Column::Quantity.gte(*threshold))
+                }
+            };
+        }
+
+        // Apply sorting
+        query = match sort {
+            InventorySort::SkuAsc => query.order_by_asc(inventory_items::Column::SkuId),
+            InventorySort::QuantityAsc => query.order_by_asc(inventory_items::Column::Quantity),
+            InventorySort::UpdatedDesc => query.order_by_desc(inventory_items::Column::LastUpdatedAt),
+        };
+
+        // Apply pagination
+        let models = query
+            .offset(offset)
+            .limit(limit)
+            .all(&self.db)
+            .await?;
+
+        models.into_iter().map(Self::to_domain).collect()
+    }
+
+    async fn count(&self, filter: &InventoryFilter) -> Result<u64, RepositoryError> {
+        let mut query = inventory_items::Entity::find();
+
+        // Apply SKU ID filter
+        if let Some(sku_id) = filter.sku_id {
+            query = query.filter(inventory_items::Column::SkuId.eq(sku_id as i64));
+        }
+
+        // Apply stock status filter
+        if let Some(status) = &filter.stock_status {
+            query = match status {
+                StockStatusFilter::OutOfStock => {
+                    query.filter(inventory_items::Column::Quantity.eq(0))
+                }
+                StockStatusFilter::LowStock(threshold) => {
+                    query.filter(inventory_items::Column::Quantity.gt(0))
+                        .filter(inventory_items::Column::Quantity.lt(*threshold))
+                }
+                StockStatusFilter::Normal(threshold) => {
+                    query.filter(inventory_items::Column::Quantity.gte(*threshold))
+                }
+            };
+        }
+
+        let count = query.count(&self.db).await?;
+        Ok(count)
     }
 }

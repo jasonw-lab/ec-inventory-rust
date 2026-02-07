@@ -11,5 +11,5 @@ mod error;
 mod inventory_service;
 
 // Re-export public API
-pub use error::{CompensateResult, DecreaseResult, InventoryResult, ServiceError};
+pub use error::{AdjustmentResult, CompensateResult, DecreaseResult, InventoryDetailResult, InventoryResult, ServiceError};
 pub use inventory_service::InventoryService;
