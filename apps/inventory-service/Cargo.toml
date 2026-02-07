@@ -43,6 +43,9 @@ validator = { version = "0.18", features = ["derive"] }
 # Regex for validation
 regex = "1.10"
 
+# Async trait support
+async-trait = "0.1"
+
 [dev-dependencies]
 testcontainers = "0.15"
 testcontainers-modules = { version = "0.3", features = ["mysql"] }
