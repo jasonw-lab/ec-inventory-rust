@@ -26,7 +26,104 @@
 
 以下のディレクトリ構成を採用する。
 
+### モジュール構成方針（リファクタリング）
+
+本プロジェクトでは、保守性・可読性・拡張性を最優先し、以下のモジュール構成ルールを採用する。
+
+#### 基本原則
+
+1. **`mod.rs` を使用しない**
+   - Rust 2018+ edition の機能を活用し、`mod.rs` による旧式の構成を廃止する
+   - すべてのモジュールは `xxx.rs + xxx/` 構成に統一する
+
+2. **`xxx.rs + xxx/` 構成の徹底**
+   - モジュール名と同名の `.rs` ファイルがモジュールの公開API（facade）となる
+   - 実装詳細は必ず同名のサブディレクトリ `xxx/` 配下に配置する
+   - 例: `repository.rs` + `repository/` ディレクトリ
+
+3. **責務の明確な分離**
+   - `xxx.rs`: モジュールの公開API定義のみ（facade層）
+     - `pub mod ...` 宣言（サブモジュールの公開）
+     - `pub use ...` による re-export（外部向けAPIの整理）
+     - 外部から利用される型・関数のみを公開
+   - `xxx/`: 実装詳細の配置
+     - entity / service / repository / usecase / infra などの具体実装
+     - 原則として `pub(crate)` または非公開
+     - 外部に公開する必要がある型のみ、facade（`xxx.rs`）経由で re-export
+
+4. **公開範囲の最小化**
+   - デフォルトは `pub(crate)` または非公開
+   - `pub` は facade に集約し、必要最小限に留める
+   - 内部実装の変更が外部に影響しない構造を維持
+
+#### 構造ルール
+
+```
+モジュール構成パターン:
+
+src/
+├── repository.rs          # Repository モジュールの facade
+├── repository/            # Repository の実装詳細
+│   ├── inventory_repo.rs  # 在庫リポジトリ実装 (pub(crate))
+│   ├── ledger_repo.rs     # 台帳リポジトリ実装 (pub(crate))
+│   ├── idempotency_repo.rs # 冪等性リポジトリ実装 (pub(crate))
+│   └── traits.rs          # リポジトリトレイト (pub via facade)
+├── service.rs             # Service モジュールの facade
+├── service/               # Service の実装詳細
+│   ├── inventory_service.rs  # 在庫サービス実装 (pub(crate))
+│   ├── idempotency.rs        # 冪等性ヘルパー (pub(crate))
+│   └── traits.rs             # サービストレイト (pub via facade)
+└── ...
+```
+
+#### facade ファイル（`xxx.rs`）の記述例
+
+```rust
+// src/repository.rs
+//! Repository layer - データアクセス抽象化
+
+// サブモジュール宣言（実装詳細）
+mod inventory_repo;
+mod ledger_repo;
+mod idempotency_repo;
+pub mod traits;  // トレイトは公開
+
+// 外部向け API の re-export
+pub use traits::{InventoryRepository, LedgerRepository, IdempotencyRepository};
+pub use inventory_repo::InventoryRepoImpl;  // 必要に応じて実装も公開
+
+// 内部実装は pub(crate) で隠蔽し、facade 経由でのみアクセス可能にする
+```
+
+#### 設計思想
+
+- **DDD / Clean Architecture / Hexagonal Architecture** を意識
+  - ドメイン層は外部依存を持たない（Pure Rust）
+  - インフラ層の詳細は抽象化（trait）経由でのみアクセス
+  - 各層の責務を明確に分離
+
+- **「読む人・レビューする人」に優しい構造**
+  - ファイル名とディレクトリ名でモジュール階層が一目瞭然
+  - facade ファイルを見れば、モジュールの公開APIが即座に把握できる
+  - 実装詳細は対応するディレクトリ内に集約され、探索が容易
+
+- **将来の拡張に強い構成**
+  - 新しいサブモジュール追加時も、facade の `pub mod` と `pub use` を更新するだけ
+  - 内部実装の変更が外部に波及しない
+  - モジュールが増えても構造が破綻しない
+
+#### リファクタリング実施内容
+
+1. 既存の `mod.rs` をすべて廃止
+2. 対応する `xxx.rs` を新規作成（facade として機能）
+3. モジュール階層を責務が分かる構造に整理
+4. `use` / `pub use` / パスをすべて修正
+5. 既存の外部API（呼び出し側コード）の変更は最小限に抑える
+6. コンパイルが通る状態を維持しながら段階的に移行
+
 ### フォルダ構成
+
+**注意**: 以下の構成は `xxx.rs + xxx/` パターンを採用し、`mod.rs` は使用しない。
 
 ```
 apps/inventory-service/
@@ -35,61 +132,63 @@ apps/inventory-service/
 │   ├── main.rs                 # エントリーポイント
 │   ├── lib.rs                  # クレートルート
 │   │
-│   ├── config/                 # 設定管理
-│   │   ├── mod.rs
-│   │   └── settings.rs         # 環境変数/設定ファイル読込
+│   ├── config.rs               # 設定管理モジュール facade
+│   ├── config/                 # 設定管理実装
+│   │   └── settings.rs         # 環境変数/設定ファイル読込 (pub(crate))
 │   │
-│   ├── api/                    # HTTPレイヤー（Axum）
-│   │   ├── mod.rs
-│   │   ├── routes.rs           # ルーティング定義
-│   │   ├── handlers/           # リクエストハンドラ
-│   │   │   ├── mod.rs
-│   │   │   ├── decrease.rs     # 在庫減算
-│   │   │   ├── compensate.rs   # 在庫補償
-│   │   │   └── query.rs        # 在庫照会
-│   │   ├── dto/                # リクエスト/レスポンス型
-│   │   │   ├── mod.rs
-│   │   │   ├── request.rs
-│   │   │   └── response.rs
-│   │   ├── error.rs            # APIエラー型・変換 (IntoResponse)
-│   │   └── middleware/         # ミドルウェア
-│   │       ├── mod.rs
-│   │       └── tracing.rs      # リクエストトレーシング
+│   ├── api.rs                  # HTTPレイヤー facade
+│   ├── api/                    # HTTPレイヤー実装（Axum）
+│   │   ├── routes.rs           # ルーティング定義 (pub(crate))
+│   │   ├── error.rs            # APIエラー型・変換 (IntoResponse) (pub via facade)
+│   │   ├── handlers.rs         # ハンドラモジュール facade
+│   │   ├── handlers/           # リクエストハンドラ実装
+│   │   │   ├── decrease.rs     # 在庫減算 (pub(crate))
+│   │   │   ├── compensate.rs   # 在庫補償 (pub(crate))
+│   │   │   └── query.rs        # 在庫照会 (pub(crate))
+│   │   ├── dto.rs              # DTOモジュール facade
+│   │   ├── dto/                # リクエスト/レスポンス型実装
+│   │   │   ├── request.rs      # リクエストDTO (pub via facade)
+│   │   │   └── response.rs     # レスポンスDTO (pub via facade)
+│   │   ├── middleware.rs       # ミドルウェアモジュール facade
+│   │   └── middleware/         # ミドルウェア実装
+│   │       └── tracing.rs      # リクエストトレーシング (pub(crate))
 │   │
-│   ├── domain/                 # ドメインロジック（Pure Rust）
-│   │   ├── mod.rs
-│   │   ├── inventory.rs        # 在庫エンティティ/値オブジェクト
-│   │   ├── ledger.rs           # 台帳エンティティ
-│   │   ├── idempotency.rs      # 冪等性モデル
-│   │   └── error.rs            # ドメインエラー
+│   ├── domain.rs               # ドメインロジック facade
+│   ├── domain/                 # ドメインロジック実装（Pure Rust）
+│   │   ├── inventory.rs        # 在庫エンティティ/値オブジェクト (pub via facade)
+│   │   ├── ledger.rs           # 台帳エンティティ (pub via facade)
+│   │   ├── idempotency.rs      # 冪等性モデル (pub via facade)
+│   │   └── error.rs            # ドメインエラー (pub via facade)
 │   │
-│   ├── service/                # ユースケース/アプリケーションサービス
-│   │   ├── mod.rs
-│   │   ├── inventory_service.rs    # 在庫操作ユースケース（トランザクション管理）
-│   │   ├── idempotency.rs          # 冪等性チェックヘルパー
-│   │   └── traits.rs               # サービストレイト（DI用）
+│   ├── service.rs              # サービス層 facade
+│   ├── service/                # ユースケース/アプリケーションサービス実装
+│   │   ├── inventory_service.rs    # 在庫操作ユースケース (pub(crate))
+│   │   ├── idempotency.rs          # 冪等性チェックヘルパー (pub(crate))
+│   │   └── traits.rs               # サービストレイト (pub via facade)
 │   │
-│   ├── repository/             # データアクセス（SeaORM）
-│   │   ├── mod.rs
+│   ├── repository.rs           # リポジトリ層 facade
+│   ├── repository/             # データアクセス実装（SeaORM）
 │   │   ├── inventory_repo.rs   # 在庫リポジトリ実装 (pub(crate))
 │   │   ├── ledger_repo.rs      # 台帳リポジトリ実装 (pub(crate))
 │   │   ├── idempotency_repo.rs # 冪等性リポジトリ実装 (pub(crate))
-│   │   └── traits.rs           # リポジトリトレイト（pub）
+│   │   └── traits.rs           # リポジトリトレイト (pub via facade)
 │   │
-│   └── infrastructure/         # 外部依存（DB接続、Persistence等）
-│       ├── mod.rs
-│       ├── persistence/
-│       │   ├── database.rs     # コネクションプール
+│   ├── infrastructure.rs       # インフラ層 facade
+│   └── infrastructure/         # 外部依存実装（DB接続、Persistence等）
+│       ├── persistence.rs      # Persistence モジュール facade
+│       ├── persistence/        # Persistence 実装
+│       │   ├── database.rs     # コネクションプール (pub via facade)
+│       │   ├── entity.rs       # Entity モジュール facade
 │       │   └── entity/         # SeaORM生成エンティティ (infra層扱い)
-│       │       ├── mod.rs
-│       │       ├── inventory_items.rs
-│       │       ├── operation_idempotency.rs
-│       │       └── inventory_ledger.rs
-│       └── tracing.rs          # ログ/トレース初期化
+│       │       ├── inventory_items.rs      # (pub(crate))
+│       │       ├── operation_idempotency.rs # (pub(crate))
+│       │       └── inventory_ledger.rs     # (pub(crate))
+│       └── tracing.rs          # ログ/トレース初期化 (pub via facade)
 │
 ├── tests/                      # 統合テスト (E2E)
-│   ├── common/
-│   │   └── mod.rs              # テストユーティリティ
+│   ├── common.rs               # テストユーティリティ facade
+│   ├── common/                 # テストユーティリティ実装
+│   │   └── helpers.rs          # テストヘルパー関数
 │   ├── api_tests.rs            # APIエンドポイントテスト
 │   └── fixtures/               # テストデータ
 ├── migrations/                 # DBマイグレーション
@@ -98,6 +197,12 @@ apps/inventory-service/
     ├── Dockerfile
     └── docker-compose.yml
 ```
+
+**構成の要点**:
+- 各モジュールは `xxx.rs` (facade) + `xxx/` (実装) のペアで構成
+- `lib.rs` で各 facade ファイルを `pub mod xxx;` で宣言
+- facade ファイル内で `pub use` により外部APIを整理
+- 実装詳細は `pub(crate)` で隠蔽し、必要なもののみ facade 経由で公開
 
 ---
 

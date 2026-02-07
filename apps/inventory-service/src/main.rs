@@ -1,7 +1,7 @@
 use inventory_service::{
-    api::routes::create_router,
+    api::create_router,
     config::Settings,
-    infrastructure::{persistence::database::create_connection_pool, tracing::init_tracing},
+    infrastructure::{create_connection_pool, init_tracing},
 };
 use std::sync::Arc;
 use tokio::signal;
