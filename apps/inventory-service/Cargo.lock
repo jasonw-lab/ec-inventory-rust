@@ -1442,6 +1442,7 @@ dependencies = [
  "axum",
  "chrono",
  "config",
+ "dotenvy",
  "insta",
  "regex",
  "reqwest",

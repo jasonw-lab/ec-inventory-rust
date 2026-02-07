@@ -11,9 +11,12 @@
 在庫管理サービスにおいて、在庫情報の保持形式は整合性とパフォーマンスに直結する重要な設計要素である。
 要件（`docs/design/requirements.md`）では、現状は「販売可能在庫（available）」のみを管理し、予約在庫などは扱わないとされている。また、売り越しの防止（整合性）と高速なレスポンス（パフォーマンス）の両立が求められる。
 
+加えて、Phase 1においては**在庫管理システム単独での動作**が求められており、画面上で商品名やカテゴリを表示する必要がある。将来構想としては商品サービス（Product Service）との分割・結合が予定されている。
+
 ## 検討事項
 1. **在庫数の持ち方:** 販売可能数 (`available`) のみを管理するか、物理在庫 (`on_hand`) と引当済 (`reserved`) を分離するか。
 2. **監査ログの持ち方:** 現在数のみを持つか、変更履歴（Ledger）を持つか。
+3. **商品情報の扱い:** 単独動作のために商品情報をどう保持するか。
 
 ## 決定事項
 
@@ -36,7 +39,24 @@ SKUごとの現在の在庫数を管理する。
   - `on_hand` (物理在庫) と `reserved` (引当) の分離は行わず、**`quantity` (Available)** 1カラムで管理する。
   - SKUマスターは別サービス管理のため、FK制約は設けない。
 
-### 2. 冪等性制御用テーブル
+### 2. 商品情報テーブル (Phase 1 暫定対応)
+単独稼働要件を満たすため、DB内に商品マスター相当のテーブルを保持する。
+**注意:** このテーブルは将来的に「商品サービス」として切り出される対象である。
+
+#### テーブル: `products`
+| カラム名 | 型 | 制約 | 説明 |
+|---|---|---|---|
+| `sku_id` | BIGINT UNSIGNED | PK | SKU識別子 |
+| `name` | VARCHAR(255) | NOT NULL | 商品名 |
+| `category` | VARCHAR(64) | NOT NULL | カテゴリ |
+| `price` | INT UNSIGNED | NOT NULL, DEFAULT 0 | 単価（税抜、円） |
+| `created_at` | DATETIME(6) | NOT NULL, DEFAULT | 作成日時 |
+| `updated_at` | DATETIME(6) | NOT NULL, DEFAULT ON UPDATE | 更新日時 |
+
+- **INDEX:** PRIMARY KEY (`sku_id`)
+- **運用:** Phase 1ではこのテーブルをJoinして画面表示を行う。
+
+### 3. 冪等性制御用テーブル
 操作の重複排除を行うためのテーブルを定義する。
 
 #### テーブル: `operation_idempotency`
@@ -63,7 +83,7 @@ SKUごとの現在の在庫数を管理する。
   - `operation_id` および `target_operation_id` は `[A-Za-z0-9-]{1,128}` 形式 (REGEXP CHECK)
 - **運用:** 7日経過したレコードを定期バッチで削除する。
 
-### 3. 監査ログテーブル
+### 4. 監査ログテーブル
 在庫変動の全履歴を記録する（要件 6.3 参照）。
 
 #### テーブル: `inventory_ledger`
@@ -100,11 +120,15 @@ SKUごとの現在の在庫数を管理する。
 - **ポジティブ:** シンプルな構造により、開発速度と実行速度（クエリの単純さ）が向上する。
 - **ネガティブ:** 「物理的にはあるが予約済み」といった状態を区別できないため、WMS同期時には変換ロジックが必要になる可能性がある。
 
-## 将来の拡張
+## 将来の拡張 / TODO
+- **Product Serviceとの結合 (Migration Strategy):**
+  - **TODO:** 将来的に `products` テーブルは廃止し、商品サービスへのAPIコールまたはデータ同期基盤（CDC等）へ移行する。
+  - アプリケーションコード（Repository層）では、商品情報の取得元を抽象化しておき、移行時の影響を局所化する。
 - **楽観ロック:** 必要に応じて `inventory_items` に `version` カラムを追加し、CAS (Compare-And-Swap) 制御を導入する。
 
 ## 改訂履歴
 | 日付 | 変更内容 |
 |------|----------|
 | 2026-02-05 | 初版作成 |
-| 2026-02-07 | DDL (inventory_v0.1.sql) との整合性確保: operation_type カラム名統一、ENUM値拡張 (INITIAL_LOAD, ADJUSTMENT追加)、error_code/error_message/seen_count/last_seen_at 追加、target_operation_id/reason 追加、created_at 追加 |
+| 2026-02-07 | DDL (inventory_v0.1.sql) との整合性確保 |
+| 2026-02-07 | Phase 1 単独稼働要件対応: `products` テーブル定義追加 (暫定対応) |

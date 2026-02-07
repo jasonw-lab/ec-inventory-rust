@@ -74,7 +74,8 @@
       "Bash(gh label:*)",
       "Bash(cargo build:*)",
       "Bash(source ~/.cargo/env)",
-      "Bash(cargo:*)"
+      "Bash(cargo:*)",
+      "Bash(E2E_BASE_URL=http://localhost:8080 cargo test:*)"
     ],
     "deny": [
       "Bash(rm -rf *:*)",

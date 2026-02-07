@@ -13,7 +13,7 @@ impl MigrationTrait for Migration {
                     .if_not_exists()
                     .col(
                         ColumnDef::new(InventoryLedger::Id)
-                            .big_integer()
+                            .big_unsigned()
                             .not_null()
                             .auto_increment()
                             .primary_key(),
@@ -22,6 +22,11 @@ impl MigrationTrait for Migration {
                         ColumnDef::new(InventoryLedger::OperationId)
                             .string_len(128)
                             .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(InventoryLedger::TargetOperationId)
+                            .string_len(128)
+                            .null(),
                     )
                     .col(
                         ColumnDef::new(InventoryLedger::SkuId)
@@ -52,18 +57,28 @@ impl MigrationTrait for Migration {
                             .not_null(),
                     )
                     .col(
+                        ColumnDef::new(InventoryLedger::Reason)
+                            .string_len(255)
+                            .null(),
+                    )
+                    .col(
                         ColumnDef::new(InventoryLedger::CreatedAt)
                             .date_time()
                             .not_null(),
                     )
                     .index(
                         Index::create()
-                            .name("idx_operation_id")
+                            .name("idx_inventory_ledger_operation_id")
                             .col(InventoryLedger::OperationId),
                     )
                     .index(
                         Index::create()
-                            .name("idx_sku_created")
+                            .name("idx_inventory_ledger_target_operation_id")
+                            .col(InventoryLedger::TargetOperationId),
+                    )
+                    .index(
+                        Index::create()
+                            .name("idx_inventory_ledger_sku_created_at")
                             .col(InventoryLedger::SkuId)
                             .col(InventoryLedger::CreatedAt),
                     )
@@ -84,10 +99,12 @@ enum InventoryLedger {
     Table,
     Id,
     OperationId,
+    TargetOperationId,
     SkuId,
     OperationType,
     ChangeAmount,
     BeforeQuantity,
     AfterQuantity,
+    Reason,
     CreatedAt,
 }

@@ -16,6 +16,7 @@ SET SESSION cte_max_recursion_depth = 10000;
 DELETE FROM inventory_ledger;
 DELETE FROM operation_idempotency;
 DELETE FROM inventory_items;
+DELETE FROM products;
 
 -- ------------------------------------------------------------
 -- 1) Seed inventory master (SKU master is another service)
@@ -51,6 +52,45 @@ SELECT
   '2026-02-01 00:00:00.000000' AS created_at,
   '2026-02-01 00:00:00.000000' AS last_updated_at
 FROM seq;
+
+-- 1-3) Populate Products (Phase 1)
+INSERT INTO products (sku_id, name, category, price, created_at, updated_at)
+WITH RECURSIVE hot_skus AS (
+  SELECT 10001 AS sku_id
+  UNION ALL
+  SELECT sku_id + 1 FROM hot_skus WHERE sku_id < 10030
+),
+seq AS (
+  SELECT 0 AS n
+  UNION ALL
+  SELECT n + 1 FROM seq WHERE n < 499
+),
+all_skus AS (
+  SELECT sku_id FROM hot_skus
+  UNION ALL
+  SELECT 20000 + n AS sku_id FROM seq
+)
+SELECT
+  sku_id,
+  CASE
+    WHEN sku_id BETWEEN 10001 AND 10030 THEN CONCAT('Hot Item ', sku_id)
+    ELSE CONCAT('Standard Item ', sku_id)
+  END AS name,
+  CASE
+    WHEN MOD(sku_id, 4) = 0 THEN 'Electronics'
+    WHEN MOD(sku_id, 4) = 1 THEN 'Books'
+    WHEN MOD(sku_id, 4) = 2 THEN 'Home'
+    ELSE 'Outdoor'
+  END AS category,
+  CASE
+    WHEN MOD(sku_id, 4) = 0 THEN 50000 + MOD(sku_id * 7, 150000)  -- Electronics: 50,000-200,000
+    WHEN MOD(sku_id, 4) = 1 THEN 500 + MOD(sku_id * 3, 4500)      -- Books: 500-5,000
+    WHEN MOD(sku_id, 4) = 2 THEN 1000 + MOD(sku_id * 5, 29000)    -- Home: 1,000-30,000
+    ELSE 3000 + MOD(sku_id * 11, 47000)                           -- Outdoor: 3,000-50,000
+  END AS price,
+  '2026-02-01 00:00:00.000000' AS created_at,
+  '2026-02-01 00:00:00.000000' AS updated_at
+FROM all_skus;
 
 -- ------------------------------------------------------------
 -- 2) Generate ~3 months of daily operations for hot SKUs
