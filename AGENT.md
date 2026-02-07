@@ -40,8 +40,13 @@
 
 
 ### ソースフォルダ構成
-**重要**: 各UIベースのソースフォルダ構成は、各UIベース独自の構成に従います。  
+**重要**: 各UIベースのソースフォルダ構成は、各UIベース独自の構成に従います。
 統一されたpath規約は定めません。各UIベースのベストプラクティスを尊重します。
+
+| プロジェクト | パス | 説明 |
+|-------------|------|------|
+| Backend API | `apps/inventory-service/` | Rust + Axum + SeaORM |
+| Frontend UI | `apps/inventory-admin/` | Ant Design Pro (React + TypeScript) |
 
 
 ## 設計変更
