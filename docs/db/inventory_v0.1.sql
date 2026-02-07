@@ -1,56 +1,74 @@
--- 在庫管理マイクロサービス DBスキーマ (MySQL 8.0+)
--- 要件: 在庫減算/補償、Saga(XID)対応、冪等性テーブル
-
--- 推奨: 専用DBユーザー作成・権限付与は環境側で実施
+-- Inventory Service DB Schema v0.1 (MySQL 8.0+ / InnoDB)
+--
+-- References:
+-- - docs/design/requirements.md
+-- - docs/adr/ADR-003-inventory-data-model.md
+--
+-- Notes:
+-- - Phase 1 stores only "available" quantity as `inventory_items.quantity`.
+-- - Change APIs must be executed within a transaction using row locks
+--   (e.g., `SELECT ... FOR UPDATE`) to prevent overselling.
 
 CREATE DATABASE IF NOT EXISTS ec_inventory
-	DEFAULT CHARACTER SET utf8mb4
-	DEFAULT COLLATE utf8mb4_0900_ai_ci;
+  DEFAULT CHARACTER SET utf8mb4
+  DEFAULT COLLATE utf8mb4_0900_ai_ci;
 
 USE ec_inventory;
 
--- 在庫の現在値（SKU単位）
--- 減算/補償は必ずトランザクション内で
---   SELECT ... FOR UPDATE
--- してから更新する。
-CREATE TABLE IF NOT EXISTS inventory_stocks (
-	sku_id        BIGINT UNSIGNED NOT NULL,
-	available_qty INT NOT NULL,
-	created_at    TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-	updated_at    TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
-	PRIMARY KEY (sku_id),
-	CONSTRAINT chk_inventory_stocks_available_qty_nonnegative CHECK (available_qty >= 0)
+-- ============================================================
+-- 1) Current inventory per SKU
+-- ============================================================
+CREATE TABLE IF NOT EXISTS inventory_items (
+  sku_id BIGINT UNSIGNED NOT NULL,
+  quantity INT NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  last_updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (sku_id),
+  CONSTRAINT chk_inventory_items_quantity_nonnegative CHECK (quantity >= 0)
 ) ENGINE=InnoDB;
 
--- 冪等性レコード
--- 同一XIDでのリトライ（同一エンドポイント/同一SKU）を検知して二重更新を防ぐ。
--- operation はエンドポイントを表す。
-CREATE TABLE IF NOT EXISTS idempotency_records (
-	id            BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-	xid           VARCHAR(128) NOT NULL,
-	operation     ENUM('DECREASE','COMPENSATE','INQUIRE') NOT NULL,
-	sku_id        BIGINT UNSIGNED NOT NULL,
-	quantity      INT NOT NULL,
-	status        ENUM('APPLIED','SKIPPED','FAILED') NOT NULL,
-	error_message VARCHAR(512) NULL,
-	created_at    TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-	PRIMARY KEY (id),
-	UNIQUE KEY uq_idem_xid_op_sku (xid, operation, sku_id),
-	KEY idx_idem_xid_created (xid, created_at),
-	KEY idx_idem_sku_created (sku_id, created_at)
+-- ============================================================
+-- 2) Idempotency records (deduplication)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS operation_idempotency (
+  operation_id VARCHAR(128) NOT NULL,
+  sku_id BIGINT UNSIGNED NOT NULL,
+  operation_type ENUM('DECREASE','COMPENSATE','INITIAL_LOAD','ADJUSTMENT') NOT NULL,
+  quantity INT NOT NULL,
+  target_operation_id VARCHAR(128) NULL,
+  status ENUM('APPLIED','FAILED') NOT NULL,
+  error_code VARCHAR(64) NULL,
+  error_message VARCHAR(255) NULL,
+  seen_count BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  last_seen_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (operation_id),
+  KEY idx_operation_idempotency_created_at (created_at),
+  KEY idx_operation_idempotency_sku_created_at (sku_id, created_at),
+  KEY idx_operation_idempotency_target_operation_id (target_operation_id),
+  CONSTRAINT chk_operation_idempotency_operation_id_format CHECK (operation_id REGEXP '^[A-Za-z0-9-]{1,128}$'),
+  CONSTRAINT chk_operation_idempotency_target_operation_id_format CHECK (target_operation_id IS NULL OR target_operation_id REGEXP '^[A-Za-z0-9-]{1,128}$'),
+  CONSTRAINT chk_operation_idempotency_quantity_positive CHECK (quantity > 0)
 ) ENGINE=InnoDB;
 
--- 監査/追跡用の台帳（任意だが、調査・再現・分析に有用）
--- delta_qty: 減算は負、補償は正
+-- ============================================================
+-- 3) Inventory ledger (audit trail for applied changes)
+-- ============================================================
 CREATE TABLE IF NOT EXISTS inventory_ledger (
-	id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-	xid        VARCHAR(128) NOT NULL,
-	sku_id     BIGINT UNSIGNED NOT NULL,
-	reason     ENUM('DECREASE','COMPENSATE') NOT NULL,
-	delta_qty  INT NOT NULL,
-	created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
-	PRIMARY KEY (id),
-	UNIQUE KEY uq_ledger_xid_reason_sku (xid, reason, sku_id),
-	KEY idx_ledger_sku_created (sku_id, created_at)
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  operation_id VARCHAR(128) NOT NULL,
+  target_operation_id VARCHAR(128) NULL,
+  sku_id BIGINT UNSIGNED NOT NULL,
+  operation_type ENUM('DECREASE','COMPENSATE','INITIAL_LOAD','ADJUSTMENT') NOT NULL,
+  change_amount INT NOT NULL,
+  before_quantity INT NOT NULL,
+  after_quantity INT NOT NULL,
+  reason VARCHAR(255) NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_inventory_ledger_operation_id (operation_id),
+  KEY idx_inventory_ledger_target_operation_id (target_operation_id),
+  KEY idx_inventory_ledger_sku_created_at (sku_id, created_at),
+  CONSTRAINT chk_inventory_ledger_operation_id_format CHECK (operation_id REGEXP '^[A-Za-z0-9-]{1,128}$'),
+  CONSTRAINT chk_inventory_ledger_target_operation_id_format CHECK (target_operation_id IS NULL OR target_operation_id REGEXP '^[A-Za-z0-9-]{1,128}$')
 ) ENGINE=InnoDB;
-

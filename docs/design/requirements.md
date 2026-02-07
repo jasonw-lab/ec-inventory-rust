@@ -123,8 +123,8 @@
 
 ## 7. 参照（DBスキーマ等）
 - スキーマDDL: `docs/db/inventory_v0.1.sql`
-- デモデータ: `docs/db/inventory_demo-data.sql`
-- 設計メモ: `docs/db/schema.md`
+- デモデータ: `docs/db/inventory_demo_data_v0.1.sql`
+- DB設計思想: `docs/db/db-design.md`
 
 ## 修正履歴
 - 2026-02-02 22:11: 要件レビュー指摘（`docs/design/requirements_qa.md`）を反映（在庫照会のSKU不存在、数量上限、性能前提、operation_id/保持、主要エラー列挙、補償失敗時の要件、バッチ操作の対象外、初期データ、セキュリティ要件の明確化）

@@ -83,7 +83,7 @@ apps/inventory-service/
 │       │   └── entity/         # SeaORM生成エンティティ (infra層扱い)
 │       │       ├── mod.rs
 │       │       ├── inventory_items.rs
-│       │       ├── idempotency_records.rs
+│       │       ├── operation_idempotency.rs
 │       │       └── inventory_ledger.rs
 │       └── tracing.rs          # ログ/トレース初期化
 │
