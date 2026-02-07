@@ -2,9 +2,10 @@
 
 ## メタデータ
 - **ステータス:** 承認済み
-- **日付:** 2026-02-05
+- **日付:** 2026-02-07 (更新)
 - **決定者:** アーキテクチャチーム
 - **依存:** ADR-001 (MySQL/SeaORM)
+- **関連DDL:** `docs/db/inventory_v0.1.sql`
 
 ## コンテキスト
 在庫管理サービスにおいて、在庫情報の保持形式は整合性とパフォーマンスに直結する重要な設計要素である。
@@ -26,7 +27,8 @@ SKUごとの現在の在庫数を管理する。
 |---|---|---|---|
 | `sku_id` | BIGINT UNSIGNED | PK | SKU識別子 (外部キーなし: マスターは別サービス) |
 | `quantity` | INT | NOT NULL | **販売可能在庫数** |
-| `last_updated_at` | DATETIME | NOT NULL | 最終更新日時 |
+| `created_at` | DATETIME(6) | NOT NULL, DEFAULT | 作成日時 |
+| `last_updated_at` | DATETIME(6) | NOT NULL, DEFAULT ON UPDATE | 最終更新日時 |
 
 - **INDEX:** PRIMARY KEY (`sku_id`)
 - **制約:** `CHECK (quantity >= 0)` (DBレベルでの売り越し防止)
@@ -40,18 +42,25 @@ SKUごとの現在の在庫数を管理する。
 #### テーブル: `operation_idempotency`
 | カラム名 | 型 | 制約 | 説明 |
 |---|---|---|---|
-| `operation_id` | VARCHAR(128) | PK | 操作ID (クライアント生成) |
+| `operation_id` | VARCHAR(128) | PK | 操作ID (クライアント生成, `[A-Za-z0-9-]`) |
 | `sku_id` | BIGINT UNSIGNED | NOT NULL | 操作対象SKU |
-| `type` | ENUM | NOT NULL | 操作種別 ('DECREASE', 'COMPENSATE') |
-| `quantity` | INT | NOT NULL | 処理数量 (過剰補償防止用) |
-| `target_operation_id` | VARCHAR(128) | NULL | 補償対象ID (補償時のみ) |
+| `operation_type` | ENUM | NOT NULL | 操作種別 ('DECREASE', 'COMPENSATE', 'INITIAL_LOAD', 'ADJUSTMENT') |
+| `quantity` | INT | NOT NULL, CHECK > 0 | 処理数量 (過剰補償防止用) |
+| `target_operation_id` | VARCHAR(128) | NULL | 補償対象ID (COMPENSATE時のみ) |
 | `status` | ENUM | NOT NULL | 処理結果 ('APPLIED', 'FAILED') |
-| `created_at` | DATETIME | NOT NULL | 作成日時 (TTL用) |
+| `error_code` | VARCHAR(64) | NULL | 失敗時のエラーコード |
+| `error_message` | VARCHAR(255) | NULL | 失敗時のエラーメッセージ |
+| `seen_count` | BIGINT UNSIGNED | NOT NULL, DEFAULT 1 | 同一IDの呼び出し回数（重複検知用） |
+| `created_at` | DATETIME(6) | NOT NULL, DEFAULT | 初回作成日時 (TTL用) |
+| `last_seen_at` | DATETIME(6) | NOT NULL, DEFAULT | 最終呼び出し日時 |
 
 - **INDEX:** 
   - PRIMARY KEY (`operation_id`)
-  - UNIQUE KEY (`operation_id`, `sku_id`) - 同一IDでのSKU不一致防止
   - INDEX (`created_at`) - TTLクリーンアップ用
+  - INDEX (`sku_id`, `created_at`) - SKU別検索用
+  - INDEX (`target_operation_id`) - 補償追跡用
+- **制約:**
+  - `operation_id` および `target_operation_id` は `[A-Za-z0-9-]{1,128}` 形式 (REGEXP CHECK)
 - **運用:** 7日経過したレコードを定期バッチで削除する。
 
 ### 3. 監査ログテーブル
@@ -60,19 +69,24 @@ SKUごとの現在の在庫数を管理する。
 #### テーブル: `inventory_ledger`
 | カラム名 | 型 | 制約 | 説明 |
 |---|---|---|---|
-| `id` | BIGINT | PK, AUTO_INCREMENT | ログID |
+| `id` | BIGINT UNSIGNED | PK, AUTO_INCREMENT | ログID |
 | `operation_id` | VARCHAR(128) | NOT NULL | 関連操作ID |
+| `target_operation_id` | VARCHAR(128) | NULL | 補償対象の操作ID (COMPENSATE時のみ) |
 | `sku_id` | BIGINT UNSIGNED | NOT NULL | 対象SKU |
 | `operation_type` | ENUM | NOT NULL | 操作種別 ('DECREASE', 'COMPENSATE', 'INITIAL_LOAD', 'ADJUSTMENT') |
-| `change_amount` | INT | NOT NULL | 変動量 (例: -1, +5) |
+| `change_amount` | INT | NOT NULL | 変動量 (例: -2, +5) |
 | `before_quantity` | INT | NOT NULL | 変更前の在庫数 |
 | `after_quantity` | INT | NOT NULL | 変更後の在庫数 |
-| `created_at` | DATETIME | NOT NULL | 記録日時 |
+| `reason` | VARCHAR(255) | NULL | 調整理由（ADJUSTMENT時の監査用） |
+| `created_at` | DATETIME(6) | NOT NULL, DEFAULT | 記録日時 |
 
 - **INDEX:**
   - PRIMARY KEY (`id`)
   - INDEX (`operation_id`) - 追跡用
-  - INDEX (`sku_id`, `created_at` DESC) - SKU別履歴参照用
+  - INDEX (`target_operation_id`) - 補償追跡用
+  - INDEX (`sku_id`, `created_at`) - SKU別履歴参照用
+- **制約:**
+  - `operation_id` および `target_operation_id` は `[A-Za-z0-9-]{1,128}` 形式 (REGEXP CHECK)
 - **備考:** 主キーはPhase 1では `AUTO_INCREMENT` を採用するが、将来的なシャーディング等の要件が出た場合はSnowflake ID等を検討する。
 
 ## 代替案の検討
@@ -89,5 +103,8 @@ SKUごとの現在の在庫数を管理する。
 ## 将来の拡張
 - **楽観ロック:** 必要に応じて `inventory_items` に `version` カラムを追加し、CAS (Compare-And-Swap) 制御を導入する。
 
-## 次のアクション
-- `inventory_v1.sql` (DDL) の作成。
+## 改訂履歴
+| 日付 | 変更内容 |
+|------|----------|
+| 2026-02-05 | 初版作成 |
+| 2026-02-07 | DDL (inventory_v0.1.sql) との整合性確保: operation_type カラム名統一、ENUM値拡張 (INITIAL_LOAD, ADJUSTMENT追加)、error_code/error_message/seen_count/last_seen_at 追加、target_operation_id/reason 追加、created_at 追加 |
