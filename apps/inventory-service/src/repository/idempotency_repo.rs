@@ -43,6 +43,7 @@ impl IdempotencyRepositoryImpl {
         };
 
         let created_at = Utc.from_utc_datetime(&model.created_at);
+        let last_seen_at = Utc.from_utc_datetime(&model.last_seen_at);
 
         Ok(IdempotencyRecord {
             operation_id,
@@ -51,11 +52,11 @@ impl IdempotencyRepositoryImpl {
             quantity: model.quantity,
             target_operation_id,
             status,
-            error_code: None,
-            error_message: None,
-            seen_count: 1,
+            error_code: model.error_code,
+            error_message: model.error_message,
+            seen_count: model.seen_count as u64,
             created_at,
-            last_seen_at: created_at,
+            last_seen_at,
         })
     }
 }
@@ -89,7 +90,11 @@ impl IdempotencyRepository for IdempotencyRepositoryImpl {
             quantity: Set(record.quantity),
             target_operation_id: Set(record.target_operation_id.as_ref().map(|id| id.value().to_string())),
             status: Set(record.status.as_str().to_string()),
+            error_code: Set(record.error_code.clone()),
+            error_message: Set(record.error_message.clone()),
+            seen_count: Set(record.seen_count as i64),
             created_at: Set(record.created_at.naive_utc()),
+            last_seen_at: Set(record.last_seen_at.naive_utc()),
         };
 
         active_model.insert(txn).await?;

@@ -23,17 +23,18 @@ impl MigrationTrait for Migration {
                             .not_null(),
                     )
                     .col(
-                        ColumnDef::new(OperationIdempotency::Type)
+                        ColumnDef::new(OperationIdempotency::OperationType)
                             .enumeration(
                                 Alias::new("operation_type"),
-                                ["DECREASE", "COMPENSATE", "INQUIRE"],
+                                ["DECREASE", "COMPENSATE", "INITIAL_LOAD", "ADJUSTMENT"],
                             )
                             .not_null(),
                     )
                     .col(
                         ColumnDef::new(OperationIdempotency::Quantity)
                             .integer()
-                            .not_null(),
+                            .not_null()
+                            .check(Expr::col(OperationIdempotency::Quantity).gt(0)),
                     )
                     .col(
                         ColumnDef::new(OperationIdempotency::TargetOperationId)
@@ -44,26 +45,51 @@ impl MigrationTrait for Migration {
                         ColumnDef::new(OperationIdempotency::Status)
                             .enumeration(
                                 Alias::new("operation_status"),
-                                ["APPLIED", "SKIPPED", "FAILED"],
+                                ["APPLIED", "FAILED"],
                             )
                             .not_null(),
+                    )
+                    .col(
+                        ColumnDef::new(OperationIdempotency::ErrorCode)
+                            .string_len(64)
+                            .null(),
+                    )
+                    .col(
+                        ColumnDef::new(OperationIdempotency::ErrorMessage)
+                            .string_len(255)
+                            .null(),
+                    )
+                    .col(
+                        ColumnDef::new(OperationIdempotency::SeenCount)
+                            .big_unsigned()
+                            .not_null()
+                            .default(1),
                     )
                     .col(
                         ColumnDef::new(OperationIdempotency::CreatedAt)
                             .date_time()
                             .not_null(),
                     )
-                    .index(
-                        Index::create()
-                            .unique()
-                            .name("idx_operation_sku")
-                            .col(OperationIdempotency::OperationId)
-                            .col(OperationIdempotency::SkuId),
+                    .col(
+                        ColumnDef::new(OperationIdempotency::LastSeenAt)
+                            .date_time()
+                            .not_null(),
                     )
                     .index(
                         Index::create()
-                            .name("idx_created_at")
+                            .name("idx_operation_idempotency_created_at")
                             .col(OperationIdempotency::CreatedAt),
+                    )
+                    .index(
+                        Index::create()
+                            .name("idx_operation_idempotency_sku_created_at")
+                            .col(OperationIdempotency::SkuId)
+                            .col(OperationIdempotency::CreatedAt),
+                    )
+                    .index(
+                        Index::create()
+                            .name("idx_operation_idempotency_target_operation_id")
+                            .col(OperationIdempotency::TargetOperationId),
                     )
                     .to_owned(),
             )
@@ -86,9 +112,13 @@ enum OperationIdempotency {
     Table,
     OperationId,
     SkuId,
-    Type,
+    OperationType,
     Quantity,
     TargetOperationId,
     Status,
+    ErrorCode,
+    ErrorMessage,
+    SeenCount,
     CreatedAt,
+    LastSeenAt,
 }

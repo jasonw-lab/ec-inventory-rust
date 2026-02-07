@@ -8,6 +8,9 @@ use tokio::signal;
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    // Load .env file if present (ignoring errors if not found)
+    let _ = dotenvy::dotenv();
+
     let settings = Settings::new()?;
     settings.validate().map_err(|e| anyhow::anyhow!(e))?;
 

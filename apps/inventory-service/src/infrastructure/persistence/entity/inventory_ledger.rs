@@ -9,11 +9,15 @@ pub struct Model {
     pub id: i64,
     #[sea_orm(column_type = "String(StringLen::N(128))")]
     pub operation_id: String,
+    #[sea_orm(column_type = "String(StringLen::N(128))", nullable)]
+    pub target_operation_id: Option<String>,
     pub sku_id: i64,
     pub operation_type: String,
     pub change_amount: i32,
     pub before_quantity: i32,
     pub after_quantity: i32,
+    #[sea_orm(column_type = "String(StringLen::N(255))", nullable)]
+    pub reason: Option<String>,
     pub created_at: DateTime,
 }
 

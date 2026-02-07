@@ -28,6 +28,20 @@ CREATE TABLE IF NOT EXISTS inventory_items (
 ) ENGINE=InnoDB;
 
 -- ============================================================
+-- 1.5) Product Master (Phase 1 Only: Standalone operation)
+--      TODO: To be removed/migrated to Product Service in future.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS products (
+  sku_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  category VARCHAR(64) NOT NULL,
+  price INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '単価（税抜）',
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (sku_id)
+) ENGINE=InnoDB;
+
+-- ============================================================
 -- 2) Idempotency records (deduplication)
 -- ============================================================
 CREATE TABLE IF NOT EXISTS operation_idempotency (

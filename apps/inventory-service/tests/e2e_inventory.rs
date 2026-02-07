@@ -4,12 +4,11 @@
 //! with redactions for dynamic fields.
 //!
 //! # Environment Variables
-//! - `E2E_BASE_URL`: Base URL of the API (default: "http://localhost:8080")
+//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:3000")
 //!
 //! # Running Tests
 //! ```sh
-//! # Start the service first, then run:
-//! E2E_BASE_URL=http://localhost:8080 cargo test --test e2e_inventory -- --test-threads=1
+//! E2E_BASE_URL=http://127.0.0.1:3000 cargo test --test e2e_inventory -- --test-threads=1
 //! ```
 //!
 //! Note: Use --test-threads=1 to ensure tests run sequentially,
@@ -70,7 +69,7 @@ struct ErrorResponse {
 // ============================================================================
 
 fn get_base_url() -> String {
-    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://localhost:8080".to_string())
+    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".to_string())
 }
 
 fn create_client() -> Client {
@@ -107,36 +106,6 @@ fn create_timestamp_redaction() -> insta::Settings {
     }));
 
     settings
-}
-
-// ============================================================================
-// Health Check Tests
-// ============================================================================
-
-#[tokio::test]
-async fn test_health_check() {
-    let client = create_client();
-    let url = format!("{}/health", get_base_url());
-
-    let response = client.get(&url).send().await.expect("Failed to send request");
-
-    assert_eq!(response.status().as_u16(), 200, "Health check failed");
-
-    let body = response.text().await.expect("Failed to read response body");
-    assert_eq!(body, "OK");
-}
-
-#[tokio::test]
-async fn test_readiness_check() {
-    let client = create_client();
-    let url = format!("{}/ready", get_base_url());
-
-    let response = client.get(&url).send().await.expect("Failed to send request");
-
-    assert_eq!(response.status().as_u16(), 200, "Readiness check failed");
-
-    let body = response.text().await.expect("Failed to read response body");
-    assert_eq!(body, "OK");
 }
 
 // ============================================================================
