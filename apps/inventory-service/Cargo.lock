@@ -1314,6 +1314,7 @@ dependencies = [
  "axum",
  "chrono",
  "config",
+ "regex",
  "sea-orm",
  "sea-orm-migration",
  "serde",
