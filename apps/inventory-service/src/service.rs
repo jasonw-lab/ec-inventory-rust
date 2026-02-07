@@ -7,4 +7,9 @@
 //! - `error`: Service error types and result structs
 //! - `inventory_service`: Core inventory operations (decrease, compensate, query)
 
-// Placeholder for issue-4 implementation
+mod error;
+mod inventory_service;
+
+// Re-export public API
+pub use error::{CompensateResult, DecreaseResult, InventoryResult, ServiceError};
+pub use inventory_service::InventoryService;
