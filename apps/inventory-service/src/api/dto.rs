@@ -1,3 +1,7 @@
 //! Data Transfer Objects for API requests and responses.
-//!
-//! DTOs will be defined here in later issues.
+
+mod request;
+mod response;
+
+pub use request::{CompensateRequest, DecreaseRequest};
+pub use response::{CompensateResponse, DecreaseResponse, ErrorResponse, InventoryResponse};
