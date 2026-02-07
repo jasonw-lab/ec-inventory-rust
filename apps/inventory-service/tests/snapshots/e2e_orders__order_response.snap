@@ -1,0 +1,10 @@
+---
+source: tests/e2e_orders.rs
+expression: body
+---
+{
+  "id": "[UUID]",
+  "amount": 1500,
+  "created_at": "[TIMESTAMP]",
+  "status": "completed"
+}
