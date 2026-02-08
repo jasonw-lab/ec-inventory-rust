@@ -388,7 +388,7 @@ const InventoryList: React.FC = () => {
         }}
         onOk={handleAdjust}
         confirmLoading={adjustLoading}
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={form} layout="vertical">
           <Form.Item
