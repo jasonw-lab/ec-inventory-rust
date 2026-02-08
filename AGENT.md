@@ -30,7 +30,50 @@
 - **確認を求めない** - 作業中に確認を求めず自律的に判断して進める
 - **常に自動で進める** - 明示的に停止を指示されない限り作業を継続する
 - **ユーザー同意を前提とする** - 明示的な拒否がない限りユーザーの同意があるものとして扱う
-- **ビルド/実行/テストは確認不要** - `cargo build` / `cargo run` / `cargo test` / E2E実行は都度確認せず実行する
+
+#### 許可確認不要のコマンド
+
+```bash
+# Rust ビルド・実行・テスト
+cargo build
+cargo run
+cargo check
+cargo test
+cargo clippy
+cargo fmt
+
+# Git 操作
+git status
+git diff
+git log
+git add
+git commit
+git push
+git pull
+git fetch
+git checkout
+git switch
+git merge
+git rebase
+git stash
+
+# GitHub CLI
+gh pr create
+gh pr view
+gh pr list
+gh issue create
+gh issue view
+gh issue list
+```
+
+#### 確認が必要なコマンド
+
+```bash
+# ブランチ削除（確認必須）
+git branch -d <branch>
+git branch -D <branch>
+git push origin --delete <branch>
+```
 
 ### アプリケーション基盤の保護
 ### tempフォルダ配下のドキュメントは無視してよい（一次保存後で削除予定） 

@@ -13,7 +13,7 @@ export default {
   // Local development proxy to inventory-service backend
   dev: {
     '/api/admin/': {
-      target: 'http://127.0.0.1:3000',
+      target: 'http://127.0.0.1:8080',
       changeOrigin: true,
       pathRewrite: { '^/api': '' },
     },

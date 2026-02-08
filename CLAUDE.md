@@ -1,139 +1,197 @@
-# AI Agent 開発ガイドライン
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## 言語設定
 - **日本語で応答する**（コード・コマンド・技術用語は英語可）
 
-## プロジェクト固有の情報
-- **最初に `AGENT.md` を参照する** - プロジェクト構成・ルール・Issue管理など
+## プロジェクト概要
 
-## Rate Limit 対策
+EC向け在庫管理マイクロサービス。Rust + Axum + SeaORM によるバックエンドと Ant Design Pro によるフロントエンドで構成。
 
-### 基本原則
-- **不要な API 呼び出しを減らす**
-  - 同じ情報を何度も取得しない
-  - コンテキストを活用して重複した検索を避ける
-  - ファイル読み込みは必要な範囲を一度に取得する
+| アプリ | パス | 技術 |
+|--------|------|------|
+| Backend API | `apps/inventory-service/` | Rust + Axum + SeaORM + MySQL 8.0 |
+| Frontend UI | `apps/inventory-admin/` | React 19 + Ant Design Pro + UmiJS |
 
-- **複数コマンドは並列実行でまとめる**
-  - 独立した操作は並列で実行する
-  - 複数ファイルの読み込みは一度に行う
-  - 依存関係のない検索は同時に実行する
+## ビルド・テスト・実行
 
-### 実装時の注意点
+### Backend (Rust)
 
-#### ファイル操作
 ```bash
-# ❌ 避けるべき: 複数回の小さな読み込み
-read_file(file1, lines 1-10)
-read_file(file1, lines 20-30)
-read_file(file1, lines 40-50)
+cd apps/inventory-service
 
-# ✅ 推奨: 一度に必要な範囲を読み込む
-read_file(file1, lines 1-50)
+# ビルド
+cargo build
+
+# テスト実行（全E2Eテスト）
+cargo test
+
+# 単一テスト実行
+cargo test e2e_health
+cargo test test_function_name
+
+# Lintチェック
+cargo clippy --all-targets --all-features
+
+# フォーマット
+cargo fmt
+
+# 開発サーバー起動（MySQL必須）
+cargo run
 ```
 
-#### 並列実行
-```bash
-# ❌ 避けるべき: 順次実行
-read_file(file1)
-read_file(file2)
-read_file(file3)
+### Frontend (React)
 
-# ✅ 推奨: 並列実行
-read_file(file1) + read_file(file2) + read_file(file3)
+```bash
+cd apps/inventory-admin
+
+# 依存インストール
+npm install
+
+# 開発サーバー起動（ポート3000）
+npm run start:dev
+
+# ビルド
+npm run build
+
+# Lint
+npm run lint
+
+# テスト
+npm test
 ```
 
-#### 編集操作
-```bash
-# ❌ 避けるべき: 単一ファイルの複数回編集
-replace_string_in_file(file1, change1)
-replace_string_in_file(file1, change2)
+### データベース
 
-# ✅ 推奨: multi_replace_string_in_file で一括編集
-multi_replace_string_in_file([change1, change2])
+```bash
+# MySQL起動（Docker Compose）
+cd apps/inventory-service
+docker-compose up -d mysql
+
+# スキーマ作成
+mysql -h 127.0.0.1 -u root -p < docs/db/inventory_v0.1.sql
+
+# デモデータ投入
+mysql -h 127.0.0.1 -u root -p inventory_db < docs/db/inventory_demo_data_v0.1.sql
 ```
 
-## ワークフロー原則
+## アーキテクチャ
 
-### 不要な確認をなくす
-- 実装中は確認を求めない
-- 自律的に判断して作業を進める
-- ユーザーの意図を推測して最適な実装を行う
+### Backend レイヤー構成
 
-### 最終確認のみ
-- **実装完了後に最後の確認を行う**
-- 完了した内容を簡潔に報告
-- 必要に応じて次のステップを提案
+```
+src/
+├── api/           # Axum ルーター・ハンドラー・DTO
+│   ├── routes.rs  # ルート定義、AppState
+│   ├── handlers/  # エンドポイントハンドラー
+│   ├── dto/       # リクエスト/レスポンス型
+│   └── error.rs   # APIエラー型
+├── domain/        # ドメインモデル・ビジネスロジック
+├── service/       # ユースケース層（InventoryService）
+├── repository/    # リポジトリ trait と実装
+├── infrastructure/
+│   ├── persistence/  # SeaORM エンティティ・DB接続
+│   └── tracing.rs    # ログ設定
+└── config/        # 環境設定
+```
+
+### API構成
+
+- **Public API**: `/v1/inventory/*` - 在庫減算・補償・照会
+- **Admin API**: `/admin/*` および `/v1/admin/*` - 管理画面用API
+
+## 重要なドキュメント
+
+- `AGENT.md` - Issue対応フロー・ブランチ運用
+- `docs/design/requirements.md` - 要件定義
+- `docs/adr/` - 技術選定記録（ADR）
+- `docs/impl/impl-guide.md` - Rust Lint設定ガイド
 
 ## コーディング規約
 
-### ファイル作成・編集
-- 必要なファイルのみ作成する
-- 大規模な変更は計画的に実行する
-- コンテキストを十分に理解してから編集する
+### Rust
 
-### エラー処理
-- エラーが発生した場合は自律的に解決を試みる
-- 解決できない場合のみユーザーに報告
-- 代替案を提示する
+- `unsafe` コード禁止（deny）
+- `unwrap()` / `expect()` は本番コードで禁止（clippy.toml で制御）
+- テストでは `#[allow(clippy::unwrap_used)]` で許可可
+- エラーハンドリングは `?` 演算子と `thiserror` を使用
+- Lint設定は `Cargo.toml [lints]` セクションを参照
 
-### コミュニケーション
-- 簡潔で明確な報告
-- 技術的な詳細は必要な場合のみ
-- 絵文字は使用しない（ユーザー要求がない限り）
+### Frontend (React / Ant Design Pro)
 
-## チェックリスト
+- **テーマ・配色はベースに従う** - グローバルスタイル・配色を変更しない
+- **直接カラーコード禁止** - `#1890ff` などハードコードしない
+- **テーマトークン使用** - `theme.useToken()` で `token.colorPrimary` 等を取得
+- **セマンティックプロップ使用** - `<Text type="danger">` や `<Badge status="error">` を優先
+- **既存コンポーネント再利用** - ProTable, ProCard, ProDescriptions 等を使用
 
-### 開発開始前
-- [ ] 要件を正確に理解する
-- [ ] ワークスペース構造を確認する
-- [ ] 関連ファイルを特定する
+```tsx
+// NG: 直接カラーコード
+<span style={{ color: '#ff4d4f' }}>Error</span>
 
-### 実装中
-- [ ] 並列実行可能な操作をまとめる
-- [ ] 不要な API 呼び出しを避ける
-- [ ] 一度に十分なコンテキストを取得する
+// OK: テーマトークン
+const { token } = theme.useToken();
+<span style={{ color: token.colorError }}>Error</span>
 
-### 実装完了後
-- [ ] 変更内容を確認する
-- [ ] テストの必要性を判断する
-- [ ] 簡潔な完了報告を行う
+// OK: セマンティックプロップ
+<Text type="danger">Error</Text>
+```
 
-## ベストプラクティス
+### Git運用
 
-### 効率的な検索
-1. `semantic_search`: 概念的な検索に使用
-2. `grep_search`: 正確な文字列パターンの検索
-3. `file_search`: ファイル名による検索
+- 作業ブランチ: `feature/issue-<番号>-<概要>`
+- コミット形式: `feat(scope): description (issue-XXX)`
+- PRは `develop` ブランチへ
 
-### 効率的な読み込み
-- 大きめの範囲を一度に読む（小刻みな読み込みを避ける）
-- 並列で複数ファイルを読む
-- grep_search でファイルの概要を把握してから詳細を読む
+## 自動実行ルール
 
-### 効率的な編集
-- `multi_replace_string_in_file` を活用
-- 関連する変更を一括で実行
-- 十分なコンテキスト（前後3-5行）を含める
+以下のコマンドは許可確認不要で自動実行可:
 
-## Rate Limit 管理
+```bash
+# Rust ビルド・実行
+cargo build
+cargo run
+cargo check
 
-### API 呼び出し最適化
-1. **計画フェーズ**: 最小限の検索で全体像を把握
-2. **実装フェーズ**: 並列実行で効率化
-3. **検証フェーズ**: 必要な確認のみ実施
+# Rust テスト（単体・E2E）
+cargo test
+cargo test <test_name>
+cargo test --test <e2e_test>
 
-### モニタリング
-- 不要な重複呼び出しがないか常に意識
-- 複数の小さな操作を統合できないか検討
-- 効率的なツール選択を心がける
+# Rust Lint・フォーマット
+cargo clippy
+cargo fmt
 
-## Issue対応フロー
-- `AGENT.md` を参照
+# Git 操作
+git status
+git diff
+git log
+git add
+git commit
+git push
+git pull
+git fetch
+git checkout
+git switch
+git merge
+git rebase
+git stash
 
-## Issue一覧
-- `AGENT.md` を参照
+# GitHub CLI
+gh pr create
+gh pr view
+gh pr list
+gh issue create
+gh issue view
+gh issue list
+```
 
----
+### 確認が必要なコマンド
 
-**最終更新**: 2026年2月7日
+```bash
+# ブランチ削除（確認必須）
+git branch -d <branch>
+git branch -D <branch>
+git push origin --delete <branch>
+```

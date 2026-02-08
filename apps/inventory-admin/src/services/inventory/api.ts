@@ -51,3 +51,36 @@ export async function getInventoryHistory(
     params,
   });
 }
+
+// =============================================================================
+// Dashboard APIs
+// =============================================================================
+
+const DASHBOARD_URL = '/api/admin/dashboard';
+
+/**
+ * Get dashboard summary
+ */
+export async function getDashboardSummary(): Promise<InventoryAPI.DashboardSummary> {
+  return request<InventoryAPI.DashboardSummary>(`${DASHBOARD_URL}/summary`, {
+    method: 'GET',
+  });
+}
+
+/**
+ * Get dashboard alerts
+ */
+export async function getDashboardAlerts(): Promise<InventoryAPI.DashboardAlerts> {
+  return request<InventoryAPI.DashboardAlerts>(`${DASHBOARD_URL}/alerts`, {
+    method: 'GET',
+  });
+}
+
+/**
+ * Get dashboard chart data
+ */
+export async function getDashboardChartData(): Promise<InventoryAPI.DashboardChartData> {
+  return request<InventoryAPI.DashboardChartData>(`${DASHBOARD_URL}/chart-data`, {
+    method: 'GET',
+  });
+}
