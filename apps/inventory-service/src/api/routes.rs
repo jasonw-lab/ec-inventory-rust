@@ -108,7 +108,10 @@ pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
         .route("/health", get(health_check))
         .route("/ready", get(readiness_check))
         .nest("/v1", v1_routes)
-        .nest("/admin", admin_routes)
+        // Keep backward compatibility for admin API base path.
+        // Some environments route admin APIs under /v1/admin.
+        .nest("/admin", admin_routes.clone())
+        .nest("/v1/admin", admin_routes)
         .layer(TimeoutLayer::new(Duration::from_secs(30)))
         .with_state(state)
 }
