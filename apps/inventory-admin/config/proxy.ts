@@ -1,6 +1,6 @@
 /**
  * @name 代理的配置
- * @see 在生产环境 代理是无法生效的，所以这里没有生产环境的配置
+ * @see 在生产环境 代理は无法生效的，所以这里没有生产环境的配置
  * -------------------------------
  * The agent cannot take effect in the production environment
  * so there is no configuration of the production environment
@@ -9,30 +9,49 @@
  *
  * @doc https://umijs.org/docs/guides/proxy
  */
+
+// Environment variables with defaults
+const INVENTORY_API_URL = process.env.INVENTORY_API_URL || 'http://127.0.0.1:8090';
+const AZURE_API_URL = process.env.AZURE_API_URL || 'https://proapi.azurewebsites.net';
+
 export default {
-  // Local development proxy to inventory-service backend
+  // Local development proxy
   dev: {
+    // Inventory management APIs -> local inventory-service
+    // /api/admin/* -> localhost:8090/admin/*
     '/api/admin/': {
-      target: 'http://127.0.0.1:8080',
+      target: INVENTORY_API_URL,
       changeOrigin: true,
       pathRewrite: { '^/api': '' },
     },
-  },
-  /**
-   * @name 详细的代理配置
-   * @doc https://github.com/chimurai/http-proxy-middleware
-   */
-  test: {
-    // localhost:8000/api/** -> https://preview.pro.ant.design/api/**
+    // Other APIs -> Azure
+    // /api/* -> azurewebsites/api/*
     '/api/': {
-      target: 'https://proapi.azurewebsites.net',
+      target: AZURE_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^': '' },
+    },
+  },
+  test: {
+    '/api/admin/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
+    '/api/': {
+      target: AZURE_API_URL,
       changeOrigin: true,
       pathRewrite: { '^': '' },
     },
   },
   pre: {
+    '/api/admin/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
     '/api/': {
-      target: 'your pre url',
+      target: AZURE_API_URL,
       changeOrigin: true,
       pathRewrite: { '^': '' },
     },

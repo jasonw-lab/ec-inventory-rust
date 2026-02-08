@@ -9,6 +9,7 @@ export default {
   'menu.register-result': 'Register Result',
   'menu.inventory': 'Inventory',
   'menu.inventory.list': 'Inventory List',
+  'menu.inventory.ledger': 'Ledger History',
   'menu.inventory.detail': 'Inventory Detail',
   'menu.dashboard': 'Dashboard',
   'menu.dashboard.analysis': 'Analysis',
