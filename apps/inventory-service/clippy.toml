@@ -1,0 +1,48 @@
+# =============================================================================
+# Clippy Configuration for Production Rust Projects
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Complexity Limits
+# -----------------------------------------------------------------------------
+
+cognitive-complexity-threshold = 20
+too-many-lines-threshold = 80
+too-many-arguments-threshold = 6
+type-complexity-threshold = 200
+single-char-binding-names-threshold = 4
+
+# -----------------------------------------------------------------------------
+# Disallowed Methods (panic-prone)
+# Phase 2 で有効化予定（既存コード修正後）
+# -----------------------------------------------------------------------------
+
+# disallowed-methods = [
+#     { path = "core::option::Option::unwrap", reason = "Use `ok_or` + `?` or `unwrap_or_default` instead" },
+#     { path = "core::option::Option::expect", reason = "Use `ok_or_else` + `?` for proper error handling" },
+#     { path = "core::result::Result::unwrap", reason = "Use `?` operator or `unwrap_or_else` instead" },
+#     { path = "core::result::Result::expect", reason = "Use `?` operator with context for proper error handling" },
+#     { path = "std::process::exit", reason = "Return Result from main or use graceful shutdown" },
+# ]
+
+# -----------------------------------------------------------------------------
+# Disallowed Macros
+# Phase 2 で有効化予定
+# -----------------------------------------------------------------------------
+
+# disallowed-macros = [
+#     { path = "std::panic", reason = "Use Result/Option for error handling, not panic" },
+#     { path = "std::todo", reason = "Remove before production deployment" },
+#     { path = "std::unimplemented", reason = "Remove before production deployment" },
+#     { path = "std::dbg", reason = "Remove debug macros before production" },
+#     { path = "std::print", reason = "Use tracing/log crate instead" },
+#     { path = "std::println", reason = "Use tracing/log crate instead" },
+#     { path = "std::eprint", reason = "Use tracing/log crate instead" },
+#     { path = "std::eprintln", reason = "Use tracing/log crate instead" },
+# ]
+
+# -----------------------------------------------------------------------------
+# MSRV
+# -----------------------------------------------------------------------------
+
+msrv = "1.74"

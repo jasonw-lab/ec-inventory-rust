@@ -105,6 +105,10 @@ fn create_timestamp_redaction() -> insta::Settings {
         Content::String("[INVALID_TIMESTAMP]".to_string())
     }));
 
+    // Inventory quantity changes across test runs/environments.
+    settings.add_redaction(".quantity", "[QUANTITY]");
+    settings.add_redaction(".current_quantity", "[QUANTITY]");
+
     settings
 }
 

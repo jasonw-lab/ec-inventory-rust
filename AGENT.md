@@ -16,6 +16,9 @@
 - `docs/plan/plan.md` - 実装フェーズとステップの定義
 - `docs/plan/ai-implement.md` - AI実装ガイド
 
+### 実装ガイド
+- `docs/impl/impl-guide.md` - Rust Lint設定ガイド（Clippy/Cargo.toml）
+
 ### 実装状況
 - `docs/implementation/` - 実装済み機能のサマリ
 - `docs/issues/` - Issue管理（個別のIssueファイル）
@@ -27,6 +30,7 @@
 - **確認を求めない** - 作業中に確認を求めず自律的に判断して進める
 - **常に自動で進める** - 明示的に停止を指示されない限り作業を継続する
 - **ユーザー同意を前提とする** - 明示的な拒否がない限りユーザーの同意があるものとして扱う
+- **ビルド/実行/テストは確認不要** - `cargo build` / `cargo run` / `cargo test` / E2E実行は都度確認せず実行する
 
 ### アプリケーション基盤の保護
 ### tempフォルダ配下のドキュメントは無視してよい（一次保存後で削除予定） 

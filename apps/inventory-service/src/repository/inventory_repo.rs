@@ -26,7 +26,7 @@ impl InventoryRepositoryImpl {
 
     /// Converts a database model to a domain entity.
     fn to_domain(model: inventory_items::Model) -> Result<InventoryItem, RepositoryError> {
-        let sku_id = SkuId::new(model.sku_id as u64)?;
+        let sku_id = SkuId::new(model.sku_id)?;
         let quantity = Quantity::new(model.quantity)?;
         let created_at = Utc.from_utc_datetime(&model.created_at);
         let last_updated_at = Utc.from_utc_datetime(&model.last_updated_at);
@@ -54,14 +54,14 @@ impl InventoryRepository for InventoryRepositoryImpl {
                FROM inventory_items
                WHERE sku_id = ?
                FOR UPDATE"#,
-            [sea_orm::Value::BigInt(Some(sku_id.value() as i64))],
+            [sea_orm::Value::BigUnsigned(Some(sku_id.value()))],
         );
 
         let result = txn.query_one(stmt).await?;
 
         match result {
             Some(row) => {
-                let sku_id_val: i64 = row.try_get("", "sku_id")?;
+                let sku_id_val: u64 = row.try_get("", "sku_id")?;
                 let quantity: i32 = row.try_get("", "quantity")?;
                 let created_at: chrono::NaiveDateTime = row.try_get("", "created_at")?;
                 let last_updated_at: chrono::NaiveDateTime = row.try_get("", "last_updated_at")?;
@@ -79,7 +79,7 @@ impl InventoryRepository for InventoryRepositoryImpl {
     }
 
     async fn find_by_id(&self, sku_id: SkuId) -> Result<Option<InventoryItem>, RepositoryError> {
-        let result = inventory_items::Entity::find_by_id(sku_id.value() as i64)
+        let result = inventory_items::Entity::find_by_id(sku_id.value())
             .one(&self.db)
             .await?;
 
@@ -95,14 +95,14 @@ impl InventoryRepository for InventoryRepositoryImpl {
         item: &InventoryItem,
     ) -> Result<u64, RepositoryError> {
         let active_model = inventory_items::ActiveModel {
-            sku_id: Set(item.sku_id.value() as i64),
+            sku_id: Set(item.sku_id.value()),
             quantity: Set(item.quantity.value()),
             created_at: Set(item.created_at.naive_utc()),
             last_updated_at: Set(item.last_updated_at.naive_utc()),
         };
 
         let result = inventory_items::Entity::update(active_model)
-            .filter(inventory_items::Column::SkuId.eq(item.sku_id.value() as i64))
+            .filter(inventory_items::Column::SkuId.eq(item.sku_id.value()))
             .exec(txn)
             .await?;
 
@@ -118,7 +118,7 @@ impl InventoryRepository for InventoryRepositoryImpl {
         item: &InventoryItem,
     ) -> Result<(), RepositoryError> {
         let active_model = inventory_items::ActiveModel {
-            sku_id: Set(item.sku_id.value() as i64),
+            sku_id: Set(item.sku_id.value()),
             quantity: Set(item.quantity.value()),
             created_at: Set(item.created_at.naive_utc()),
             last_updated_at: Set(item.last_updated_at.naive_utc()),
@@ -139,7 +139,7 @@ impl InventoryRepository for InventoryRepositoryImpl {
 
         // Apply SKU ID filter
         if let Some(sku_id) = filter.sku_id {
-            query = query.filter(inventory_items::Column::SkuId.eq(sku_id as i64));
+            query = query.filter(inventory_items::Column::SkuId.eq(sku_id));
         }
 
         // Apply stock status filter
@@ -180,7 +180,7 @@ impl InventoryRepository for InventoryRepositoryImpl {
 
         // Apply SKU ID filter
         if let Some(sku_id) = filter.sku_id {
-            query = query.filter(inventory_items::Column::SkuId.eq(sku_id as i64));
+            query = query.filter(inventory_items::Column::SkuId.eq(sku_id));
         }
 
         // Apply stock status filter
@@ -200,6 +200,28 @@ impl InventoryRepository for InventoryRepositoryImpl {
         }
 
         let count = query.count(&self.db).await?;
+        Ok(count)
+    }
+
+    async fn count_all(&self) -> Result<u64, RepositoryError> {
+        let count = inventory_items::Entity::find().count(&self.db).await?;
+        Ok(count)
+    }
+
+    async fn count_out_of_stock(&self) -> Result<u64, RepositoryError> {
+        let count = inventory_items::Entity::find()
+            .filter(inventory_items::Column::Quantity.eq(0))
+            .count(&self.db)
+            .await?;
+        Ok(count)
+    }
+
+    async fn count_low_stock(&self, threshold: i32) -> Result<u64, RepositoryError> {
+        let count = inventory_items::Entity::find()
+            .filter(inventory_items::Column::Quantity.gt(0))
+            .filter(inventory_items::Column::Quantity.lt(threshold))
+            .count(&self.db)
+            .await?;
         Ok(count)
     }
 }

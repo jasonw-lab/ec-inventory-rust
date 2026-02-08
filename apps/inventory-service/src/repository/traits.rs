@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use sea_orm::DatabaseTransaction;
 
-use crate::domain::{IdempotencyRecord, InventoryItem, LedgerEntry, OperationId, OperationType, SkuId};
+use crate::domain::{IdempotencyRecord, InventoryItem, LedgerEntry, OperationId, OperationStatus, OperationType, SkuId};
 
 use super::error::RepositoryError;
 
@@ -38,6 +38,45 @@ pub enum InventorySort {
     QuantityAsc,
     /// Sort by last_updated_at descending
     UpdatedDesc,
+}
+
+/// Filter options for ledger list query.
+#[derive(Debug, Clone, Default)]
+pub struct LedgerFilter {
+    /// Filter by SKU ID (exact match)
+    pub sku_id: Option<u64>,
+    /// Filter by operation types
+    pub operation_types: Option<Vec<OperationType>>,
+    /// Filter by start date (inclusive)
+    pub start_date: Option<DateTime<Utc>>,
+    /// Filter by end date (inclusive)
+    pub end_date: Option<DateTime<Utc>>,
+    /// Filter by operation ID (prefix match)
+    pub operation_id_prefix: Option<String>,
+}
+
+/// Filter options for idempotency records query.
+#[derive(Debug, Clone, Default)]
+pub struct IdempotencyFilter {
+    /// Filter by operation ID (exact or prefix match)
+    pub operation_id: Option<String>,
+    /// Whether operation_id is prefix match
+    pub operation_id_prefix: bool,
+    /// Filter by statuses
+    pub statuses: Option<Vec<OperationStatus>>,
+    /// Filter by operation types
+    pub operation_types: Option<Vec<OperationType>>,
+}
+
+/// Hourly statistics for chart data.
+#[derive(Debug, Clone)]
+pub struct HourlyStats {
+    /// Hour timestamp
+    pub hour: DateTime<Utc>,
+    /// Number of DECREASE operations
+    pub decrease_count: u64,
+    /// Number of COMPENSATE operations
+    pub compensate_count: u64,
 }
 
 /// Repository for inventory items.
@@ -79,6 +118,15 @@ pub trait InventoryRepository: Send + Sync {
 
     /// Counts inventory items matching the filter.
     async fn count(&self, filter: &InventoryFilter) -> Result<u64, RepositoryError>;
+
+    /// Counts all inventory items.
+    async fn count_all(&self) -> Result<u64, RepositoryError>;
+
+    /// Counts out of stock items (quantity = 0).
+    async fn count_out_of_stock(&self) -> Result<u64, RepositoryError>;
+
+    /// Counts low stock items (0 < quantity < threshold).
+    async fn count_low_stock(&self, threshold: i32) -> Result<u64, RepositoryError>;
 }
 
 /// Repository for idempotency records.
@@ -112,6 +160,26 @@ pub trait IdempotencyRepository: Send + Sync {
 
     /// Deletes records older than the specified date (for TTL cleanup).
     async fn delete_before(&self, before: DateTime<Utc>) -> Result<u64, RepositoryError>;
+
+    /// Finds idempotency records with filtering and pagination (read-only).
+    async fn find_list(
+        &self,
+        filter: &IdempotencyFilter,
+        offset: u64,
+        limit: u64,
+    ) -> Result<Vec<IdempotencyRecord>, RepositoryError>;
+
+    /// Counts idempotency records matching the filter.
+    async fn count(&self, filter: &IdempotencyFilter) -> Result<u64, RepositoryError>;
+
+    /// Finds a record by operation ID (read-only, no transaction).
+    async fn find_by_id_readonly(
+        &self,
+        operation_id: &OperationId,
+    ) -> Result<Option<IdempotencyRecord>, RepositoryError>;
+
+    /// Counts failed operations.
+    async fn count_failed(&self) -> Result<u64, RepositoryError>;
 }
 
 /// Repository for ledger entries.
@@ -140,4 +208,22 @@ pub trait LedgerRepository: Send + Sync {
 
     /// Counts ledger entries by SKU ID.
     async fn count_by_sku(&self, sku_id: SkuId) -> Result<u64, RepositoryError>;
+
+    /// Finds ledger entries with filtering and pagination.
+    async fn find_list(
+        &self,
+        filter: &LedgerFilter,
+        offset: u64,
+        limit: u64,
+    ) -> Result<Vec<LedgerEntry>, RepositoryError>;
+
+    /// Counts ledger entries matching the filter.
+    async fn count(&self, filter: &LedgerFilter) -> Result<u64, RepositoryError>;
+
+    /// Gets hourly stats for chart data (operation counts per hour).
+    async fn get_hourly_stats(
+        &self,
+        from: DateTime<Utc>,
+        to: DateTime<Utc>,
+    ) -> Result<Vec<HourlyStats>, RepositoryError>;
 }

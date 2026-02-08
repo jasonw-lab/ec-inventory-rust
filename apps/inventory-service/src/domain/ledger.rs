@@ -87,6 +87,7 @@ impl LedgerEntry {
         operation_id: OperationId,
         sku_id: SkuId,
         quantity: i32,
+        reason: String,
         now: DateTime<Utc>,
     ) -> Self {
         Self {
@@ -98,7 +99,7 @@ impl LedgerEntry {
             change_amount: quantity,
             before_quantity: 0,
             after_quantity: quantity,
-            reason: None,
+            reason: Some(reason),
             created_at: now,
         }
     }
@@ -199,6 +200,7 @@ mod tests {
             create_operation_id("init-1"),
             create_sku_id(1),
             500,
+            "Initial import".to_string(),
             Utc::now(),
         );
 
@@ -206,6 +208,7 @@ mod tests {
         assert_eq!(entry.before_quantity, 0);
         assert_eq!(entry.after_quantity, 500);
         assert_eq!(entry.change_amount, 500);
+        assert_eq!(entry.reason, Some("Initial import".to_string()));
     }
 
     #[test]

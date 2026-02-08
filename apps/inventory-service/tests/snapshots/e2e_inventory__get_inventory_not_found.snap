@@ -1,0 +1,9 @@
+---
+source: tests/e2e_inventory.rs
+assertion_line: 165
+expression: body
+---
+{
+  "code": "SKU_NOT_FOUND",
+  "message": "SKU 999999999 not found"
+}

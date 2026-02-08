@@ -7,7 +7,7 @@ use sea_orm::{DatabaseConnection, TransactionTrait};
 use tracing::{info, instrument};
 
 use crate::domain::{
-    IdempotencyRecord, LedgerEntry, OperationId, OperationType, SkuId,
+    IdempotencyRecord, InventoryItem, LedgerEntry, OperationId, OperationType, Quantity, SkuId,
 };
 use crate::repository::{
     IdempotencyRepository, InventoryRepository, LedgerRepository,
@@ -483,6 +483,104 @@ where
             is_replay: false,
             before_quantity,
             after_quantity,
+            adjusted_at: now,
+        })
+    }
+
+    /// Creates a new inventory item with initial quantity.
+    /// Used for import operations when SKU doesn't exist.
+    #[instrument(skip(self), fields(operation_id = %operation_id, sku_id = %sku_id, quantity = quantity))]
+    pub async fn create_inventory(
+        &self,
+        operation_id: OperationId,
+        sku_id: SkuId,
+        quantity: i32,
+        reason: String,
+    ) -> Result<AdjustmentResult, ServiceError> {
+        if quantity < 0 {
+            return Err(ServiceError::Validation(
+                "quantity must be non-negative".to_string(),
+            ));
+        }
+
+        let now = Utc::now();
+
+        // Start transaction
+        let txn = self.db.begin().await.map_err(|e| {
+            ServiceError::Database(format!("failed to start transaction: {}", e))
+        })?;
+
+        // Check idempotency
+        if let Some(existing) = self.idempotency_repo.find_by_id(&txn, &operation_id).await? {
+            if existing.conflicts_with(sku_id, OperationType::InitialLoad, quantity, None) {
+                txn.rollback().await.ok();
+                return Err(ServiceError::OperationIdConflict(
+                    operation_id.value().to_string(),
+                ));
+            }
+
+            // Idempotent replay
+            txn.rollback().await.ok();
+            info!("idempotent replay detected");
+
+            return Ok(AdjustmentResult {
+                operation_id: operation_id.value().to_string(),
+                sku_id: sku_id.value(),
+                is_replay: true,
+                before_quantity: 0,
+                after_quantity: quantity,
+                adjusted_at: existing.created_at,
+            });
+        }
+
+        // Check if SKU already exists
+        if self.inventory_repo.find_for_update(&txn, sku_id).await?.is_some() {
+            txn.rollback().await.ok();
+            return Err(ServiceError::Validation(format!(
+                "SKU {} already exists",
+                sku_id.value()
+            )));
+        }
+
+        // Create new inventory item
+        let qty = Quantity::new(quantity)?;
+        let item = InventoryItem::new(sku_id, qty, now, now);
+        self.inventory_repo.create(&txn, &item).await?;
+
+        // Record successful operation
+        let record = IdempotencyRecord::new_applied(
+            operation_id.clone(),
+            sku_id,
+            OperationType::InitialLoad,
+            quantity,
+            None,
+            now,
+        );
+        self.idempotency_repo.insert(&txn, &record).await?;
+
+        // Record audit log
+        let ledger_entry = LedgerEntry::new_initial_load(
+            operation_id.clone(),
+            sku_id,
+            quantity,
+            reason,
+            now,
+        );
+        self.ledger_repo.insert(&txn, &ledger_entry).await?;
+
+        // Commit transaction
+        txn.commit().await.map_err(|e| {
+            ServiceError::Database(format!("failed to commit transaction: {}", e))
+        })?;
+
+        info!(quantity = quantity, "inventory created");
+
+        Ok(AdjustmentResult {
+            operation_id: operation_id.value().to_string(),
+            sku_id: sku_id.value(),
+            is_replay: false,
+            before_quantity: 0,
+            after_quantity: quantity,
             adjusted_at: now,
         })
     }
