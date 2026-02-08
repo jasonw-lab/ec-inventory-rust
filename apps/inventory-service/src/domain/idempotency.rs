@@ -155,10 +155,10 @@ impl TryFrom<&str> for OperationType {
 pub enum OperationStatus {
     /// Operation was successfully applied
     Applied,
-    /// Operation was skipped (duplicate idempotent request)
-    Skipped,
     /// Operation failed
     Failed,
+    /// Operation was skipped (duplicate)
+    Skipped,
 }
 
 impl OperationStatus {
@@ -252,6 +252,30 @@ impl IdempotencyRecord {
             status: OperationStatus::Failed,
             error_code: Some(error_code),
             error_message: Some(error_message),
+            seen_count: 1,
+            created_at: now,
+            last_seen_at: now,
+        }
+    }
+
+    /// Creates a new skipped idempotency record.
+    pub fn new_skipped(
+        operation_id: OperationId,
+        sku_id: SkuId,
+        operation_type: OperationType,
+        quantity: i32,
+        target_operation_id: Option<OperationId>,
+        now: DateTime<Utc>,
+    ) -> Self {
+        Self {
+            operation_id,
+            sku_id,
+            operation_type,
+            quantity,
+            target_operation_id,
+            status: OperationStatus::Skipped,
+            error_code: None,
+            error_message: None,
             seen_count: 1,
             created_at: now,
             last_seen_at: now,

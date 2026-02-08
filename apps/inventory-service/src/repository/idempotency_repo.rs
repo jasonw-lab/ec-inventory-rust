@@ -38,8 +38,8 @@ impl IdempotencyRepositoryImpl {
 
         let status = match model.status.as_str() {
             "APPLIED" => OperationStatus::Applied,
-            "SKIPPED" => OperationStatus::Skipped,
             "FAILED" => OperationStatus::Failed,
+            "SKIPPED" => OperationStatus::Skipped,
             _ => OperationStatus::Failed, // Default to failed for unknown status
         };
 
