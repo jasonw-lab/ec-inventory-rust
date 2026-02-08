@@ -128,3 +128,42 @@ export async function getIdempotencyRecords(
     params,
   });
 }
+
+// =============================================================================
+// Import APIs (データインポート)
+// =============================================================================
+
+const IMPORT_URL = '/api/admin/import';
+
+/**
+ * Preview import (インポートプレビュー)
+ */
+export async function previewImport(
+  file: File,
+  importType: InventoryAPI.ImportType,
+): Promise<InventoryAPI.ImportPreviewResponse> {
+  const formData = new FormData();
+  formData.append('file', file);
+  formData.append('import_type', importType);
+
+  return request<InventoryAPI.ImportPreviewResponse>(`${IMPORT_URL}/preview`, {
+    method: 'POST',
+    data: formData,
+  });
+}
+
+/**
+ * Execute import (インポート実行)
+ */
+export async function executeImport(
+  importType: InventoryAPI.ImportType,
+  rows: InventoryAPI.ImportRow[],
+): Promise<InventoryAPI.ImportExecuteResponse> {
+  return request<InventoryAPI.ImportExecuteResponse>(`${IMPORT_URL}/execute`, {
+    method: 'POST',
+    data: {
+      import_type: importType,
+      rows,
+    },
+  });
+}

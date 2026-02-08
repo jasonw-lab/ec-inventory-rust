@@ -12,6 +12,7 @@ export default {
   'menu.inventory.list': 'Inventory List',
   'menu.inventory.ledger': 'Ledger History',
   'menu.inventory.idempotency': 'Idempotency Records',
+  'menu.inventory.import': 'Data Import',
   'menu.inventory.detail': 'Inventory Detail',
   'menu.dashboard': 'Dashboard',
   'menu.dashboard.analysis': 'Analysis',

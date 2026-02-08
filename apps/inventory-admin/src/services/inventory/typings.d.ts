@@ -176,4 +176,50 @@ declare namespace InventoryAPI {
     page?: number;
     per_page?: number;
   }
+
+  // Import (データインポート)
+  type ImportType = 'new_only' | 'overwrite' | 'adjust';
+
+  interface ImportPreviewRow {
+    row_number: number;
+    sku_id: number;
+    quantity: number;
+    current_quantity: number | null;
+    action: string;
+    error: string | null;
+  }
+
+  interface ImportStats {
+    total: number;
+    valid: number;
+    errors: number;
+    skipped: number;
+  }
+
+  interface ImportPreviewResponse {
+    rows: ImportPreviewRow[];
+    stats: ImportStats;
+  }
+
+  interface ImportRow {
+    sku_id: number;
+    quantity: number;
+  }
+
+  interface ImportExecuteRequest {
+    import_type: ImportType;
+    rows: ImportRow[];
+  }
+
+  interface ImportExecuteError {
+    row_number: number;
+    sku_id: number;
+    message: string;
+  }
+
+  interface ImportExecuteResponse {
+    processed: number;
+    failed: number;
+    errors: ImportExecuteError[];
+  }
 }
