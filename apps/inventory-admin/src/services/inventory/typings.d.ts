@@ -170,8 +170,9 @@ declare namespace InventoryAPI {
 
   interface IdempotencyListParams {
     operation_id?: string;
-    statuses?: string;
-    operation_types?: string;
+    prefix?: boolean;
+    status?: string;
+    type?: string;
     page?: number;
     per_page?: number;
   }
