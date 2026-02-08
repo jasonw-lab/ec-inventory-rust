@@ -49,4 +49,11 @@ export default {
   'menu.editor.flow': '流程編輯器',
   'menu.editor.mind': '腦圖編輯器',
   'menu.editor.koni': '拓撲編輯器',
+  'menu.inventory': '庫存管理',
+  'menu.inventory.dashboard': '儀表盤',
+  'menu.inventory.list': '庫存列表',
+  'menu.inventory.ledger': '變動記錄',
+  'menu.inventory.idempotency': '冪等性記錄',
+  'menu.inventory.settings': '系統設置',
+  'menu.inventory.detail': '庫存詳情',
 };

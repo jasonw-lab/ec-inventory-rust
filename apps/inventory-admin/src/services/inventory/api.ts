@@ -167,3 +167,30 @@ export async function executeImport(
     },
   });
 }
+
+// =============================================================================
+// Settings APIs (システム設定)
+// =============================================================================
+
+const SETTINGS_URL = '/api/admin/settings';
+
+/**
+ * Get system settings (システム設定取得)
+ */
+export async function getSettings(): Promise<InventoryAPI.SettingsResponse> {
+  return request<InventoryAPI.SettingsResponse>(SETTINGS_URL, {
+    method: 'GET',
+  });
+}
+
+/**
+ * Update system settings (システム設定更新)
+ */
+export async function updateSettings(
+  data: InventoryAPI.UpdateSettingsRequest,
+): Promise<InventoryAPI.SettingsResponse> {
+  return request<InventoryAPI.SettingsResponse>(SETTINGS_URL, {
+    method: 'PUT',
+    data,
+  });
+}

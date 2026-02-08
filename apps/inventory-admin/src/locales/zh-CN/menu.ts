@@ -49,4 +49,11 @@ export default {
   'menu.editor.flow': '流程编辑器',
   'menu.editor.mind': '脑图编辑器',
   'menu.editor.koni': '拓扑编辑器',
+  'menu.inventory': '库存管理',
+  'menu.inventory.dashboard': '仪表盘',
+  'menu.inventory.list': '库存列表',
+  'menu.inventory.ledger': '变动记录',
+  'menu.inventory.idempotency': '幂等性记录',
+  'menu.inventory.settings': '系统设置',
+  'menu.inventory.detail': '库存详情',
 };
