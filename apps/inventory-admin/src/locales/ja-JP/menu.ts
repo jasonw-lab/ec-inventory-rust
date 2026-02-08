@@ -12,6 +12,7 @@ export default {
   'menu.inventory.list': '在庫一覧',
   'menu.inventory.ledger': '変動履歴',
   'menu.inventory.idempotency': '冪等性レコード',
+  'menu.inventory.import': 'データインポート',
   'menu.inventory.detail': '在庫詳細',
   'menu.dashboard': 'ダッシュボード',
   'menu.dashboard.analysis': '分析',

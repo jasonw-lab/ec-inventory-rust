@@ -74,6 +74,11 @@ export default [
         component: './inventory/idempotency',
       },
       {
+        name: 'import',
+        path: '/inventory/import',
+        component: './inventory/import',
+      },
+      {
         path: '/inventory/detail/:skuId',
         redirect: '/inventory/list',
       },
