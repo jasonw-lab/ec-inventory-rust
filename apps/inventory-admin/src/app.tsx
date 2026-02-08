@@ -150,6 +150,8 @@ export const layout: RunTimeLayoutConfig = ({
  * @doc https://umijs.org/docs/max/request#配置
  */
 export const request: RequestConfig = {
-  baseURL: 'https://proapi.azurewebsites.net',
+  // Development: use proxy (baseURL empty, requests go through dev server proxy)
+  // Production: direct API calls (set baseURL via build-time config if needed)
+  baseURL: isDev ? '' : 'https://proapi.azurewebsites.net',
   ...errorConfig,
 };
