@@ -374,7 +374,7 @@ pub struct IdempotencyRecordDto {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub target_operation_id: Option<String>,
 
-    /// Status (APPLIED or FAILED)
+    /// Status (APPLIED, SKIPPED, or FAILED)
     pub status: String,
 
     /// Error code (if failed)

@@ -4,8 +4,9 @@ import { Badge, Tag } from 'antd';
 import React, { useRef, useState } from 'react';
 import { getIdempotencyRecords } from '@/services/inventory/api';
 
-const statusMap: Record<string, { status: 'success' | 'error'; text: string }> = {
+const statusMap: Record<string, { status: 'success' | 'warning' | 'error'; text: string }> = {
   APPLIED: { status: 'success', text: 'Applied' },
+  SKIPPED: { status: 'warning', text: 'Skipped' },
   FAILED: { status: 'error', text: 'Failed' },
 };
 
@@ -70,6 +71,7 @@ const IdempotencyRecords: React.FC = () => {
       width: 100,
       valueEnum: {
         APPLIED: { text: 'Applied' },
+        SKIPPED: { text: 'Skipped' },
         FAILED: { text: 'Failed' },
       },
       fieldProps: {
