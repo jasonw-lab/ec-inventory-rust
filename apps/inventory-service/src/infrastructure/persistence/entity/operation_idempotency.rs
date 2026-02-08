@@ -7,7 +7,7 @@ use sea_orm::entity::prelude::*;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false, column_type = "String(StringLen::N(128))")]
     pub operation_id: String,
-    pub sku_id: i64,
+    pub sku_id: u64,
     pub operation_type: String,
     pub quantity: i32,
     #[sea_orm(column_type = "String(StringLen::N(128))", nullable)]
@@ -17,7 +17,7 @@ pub struct Model {
     pub error_code: Option<String>,
     #[sea_orm(column_type = "String(StringLen::N(255))", nullable)]
     pub error_message: Option<String>,
-    pub seen_count: i64,
+    pub seen_count: u64,
     pub created_at: DateTime,
     pub last_seen_at: DateTime,
 }

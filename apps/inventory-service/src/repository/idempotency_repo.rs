@@ -29,7 +29,7 @@ impl IdempotencyRepositoryImpl {
     /// Converts a database model to a domain entity.
     fn to_domain(model: operation_idempotency::Model) -> Result<IdempotencyRecord, RepositoryError> {
         let operation_id = OperationId::new(&model.operation_id)?;
-        let sku_id = SkuId::new(model.sku_id as u64)?;
+        let sku_id = SkuId::new(model.sku_id)?;
         let operation_type = OperationType::try_from(model.operation_type.as_str())?;
         let target_operation_id = model
             .target_operation_id
@@ -54,7 +54,7 @@ impl IdempotencyRepositoryImpl {
             status,
             error_code: model.error_code,
             error_message: model.error_message,
-            seen_count: model.seen_count as u64,
+            seen_count: model.seen_count,
             created_at,
             last_seen_at,
         })
@@ -85,14 +85,14 @@ impl IdempotencyRepository for IdempotencyRepositoryImpl {
     ) -> Result<(), RepositoryError> {
         let active_model = operation_idempotency::ActiveModel {
             operation_id: Set(record.operation_id.value().to_string()),
-            sku_id: Set(record.sku_id.value() as i64),
+            sku_id: Set(record.sku_id.value()),
             operation_type: Set(record.operation_type.as_str().to_string()),
             quantity: Set(record.quantity),
             target_operation_id: Set(record.target_operation_id.as_ref().map(|id| id.value().to_string())),
             status: Set(record.status.as_str().to_string()),
             error_code: Set(record.error_code.clone()),
             error_message: Set(record.error_message.clone()),
-            seen_count: Set(record.seen_count as i64),
+            seen_count: Set(record.seen_count),
             created_at: Set(record.created_at.naive_utc()),
             last_seen_at: Set(record.last_seen_at.naive_utc()),
         };

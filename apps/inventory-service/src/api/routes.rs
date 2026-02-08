@@ -78,15 +78,15 @@ pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
     let v1_routes = Router::new()
         .route("/inventory/decrease", post(handle_decrease))
         .route("/inventory/compensate", post(handle_compensate))
-        .route("/inventory/{sku_id}", get(handle_get_inventory));
+        .route("/inventory/:sku_id", get(handle_get_inventory));
 
     // Build admin API routes
     let admin_routes = Router::new()
         // ISSUE-008: Inventory management
         .route("/inventory", get(handle_list_inventory))
-        .route("/inventory/{sku_id}", get(handle_get_inventory_detail))
-        .route("/inventory/{sku_id}/adjustments", post(handle_create_adjustment))
-        .route("/inventory/{sku_id}/history", get(handle_get_history))
+        .route("/inventory/:sku_id", get(handle_get_inventory_detail))
+        .route("/inventory/:sku_id/adjustments", post(handle_create_adjustment))
+        .route("/inventory/:sku_id/history", get(handle_get_history))
         // ISSUE-007: Dashboard
         .route("/dashboard/summary", get(handle_dashboard_summary))
         .route("/dashboard/alerts", get(handle_dashboard_alerts))
@@ -96,7 +96,7 @@ pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
         .route("/ledger/export", get(handle_export_ledger))
         // ISSUE-010: Idempotency records
         .route("/idempotency-records", get(handle_list_idempotency))
-        .route("/idempotency-records/{operation_id}", get(handle_get_idempotency))
+        .route("/idempotency-records/:operation_id", get(handle_get_idempotency))
         // ISSUE-011: Import
         .route("/import/preview", post(handle_import_preview))
         .route("/import/execute", post(handle_import_execute))

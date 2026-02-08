@@ -27,7 +27,7 @@ impl LedgerRepositoryImpl {
     /// Converts a database model to a domain entity.
     fn to_domain(model: inventory_ledger::Model) -> Result<LedgerEntry, RepositoryError> {
         let operation_id = OperationId::new(&model.operation_id)?;
-        let sku_id = SkuId::new(model.sku_id as u64)?;
+        let sku_id = SkuId::new(model.sku_id)?;
         let operation_type = OperationType::try_from(model.operation_type.as_str())?;
         let created_at = Utc.from_utc_datetime(&model.created_at);
         let target_operation_id = model
@@ -36,7 +36,7 @@ impl LedgerRepositoryImpl {
             .transpose()?;
 
         Ok(LedgerEntry {
-            id: Some(model.id as u64),
+            id: Some(model.id),
             operation_id,
             target_operation_id,
             sku_id,
@@ -61,7 +61,7 @@ impl LedgerRepository for LedgerRepositoryImpl {
             id: Set(Default::default()),
             operation_id: Set(entry.operation_id.value().to_string()),
             target_operation_id: Set(entry.target_operation_id.as_ref().map(|id| id.value().to_string())),
-            sku_id: Set(entry.sku_id.value() as i64),
+            sku_id: Set(entry.sku_id.value()),
             operation_type: Set(entry.operation_type.as_str().to_string()),
             change_amount: Set(entry.change_amount),
             before_quantity: Set(entry.before_quantity),
@@ -71,7 +71,7 @@ impl LedgerRepository for LedgerRepositoryImpl {
         };
 
         let result = active_model.insert(txn).await?;
-        Ok(result.id as u64)
+        Ok(result.id)
     }
 
     async fn find_by_operation_id(
@@ -94,7 +94,7 @@ impl LedgerRepository for LedgerRepositoryImpl {
         offset: u64,
     ) -> Result<Vec<LedgerEntry>, RepositoryError> {
         let models = inventory_ledger::Entity::find()
-            .filter(inventory_ledger::Column::SkuId.eq(sku_id.value() as i64))
+            .filter(inventory_ledger::Column::SkuId.eq(sku_id.value()))
             .order_by_desc(inventory_ledger::Column::CreatedAt)
             .offset(offset)
             .limit(limit)
@@ -106,7 +106,7 @@ impl LedgerRepository for LedgerRepositoryImpl {
 
     async fn count_by_sku(&self, sku_id: SkuId) -> Result<u64, RepositoryError> {
         let count = inventory_ledger::Entity::find()
-            .filter(inventory_ledger::Column::SkuId.eq(sku_id.value() as i64))
+            .filter(inventory_ledger::Column::SkuId.eq(sku_id.value()))
             .count(&self.db)
             .await?;
 
@@ -123,7 +123,7 @@ impl LedgerRepository for LedgerRepositoryImpl {
 
         // Apply SKU ID filter
         if let Some(sku_id) = filter.sku_id {
-            query = query.filter(inventory_ledger::Column::SkuId.eq(sku_id as i64));
+            query = query.filter(inventory_ledger::Column::SkuId.eq(sku_id));
         }
 
         // Apply operation types filter
@@ -163,7 +163,7 @@ impl LedgerRepository for LedgerRepositoryImpl {
 
         // Apply SKU ID filter
         if let Some(sku_id) = filter.sku_id {
-            query = query.filter(inventory_ledger::Column::SkuId.eq(sku_id as i64));
+            query = query.filter(inventory_ledger::Column::SkuId.eq(sku_id));
         }
 
         // Apply operation types filter

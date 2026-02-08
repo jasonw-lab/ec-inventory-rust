@@ -9,7 +9,7 @@ use sea_orm::entity::prelude::*;
 #[sea_orm(table_name = "products")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
-    pub sku_id: i64,
+    pub sku_id: u64,
     #[sea_orm(column_type = "String(StringLen::N(255))")]
     pub name: String,
     #[sea_orm(column_type = "String(StringLen::N(64))")]

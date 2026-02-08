@@ -20,9 +20,7 @@ use std::time::Duration;
 #[derive(Debug, Deserialize)]
 struct SettingsResponse {
     low_stock_threshold: i32,
-    alert_enabled: bool,
-    auto_replenish_enabled: bool,
-    default_page_size: i32,
+    idempotency_ttl_days: i32,
 }
 
 #[allow(dead_code)]
@@ -73,7 +71,7 @@ async fn test_get_settings_success() {
 
     // Verify response structure
     assert!(body.low_stock_threshold >= 0, "Threshold should be non-negative");
-    assert!(body.default_page_size > 0, "Page size should be positive");
+    assert!(body.idempotency_ttl_days > 0, "TTL should be positive");
 }
 
 #[tokio::test]
@@ -93,9 +91,7 @@ async fn test_get_settings_response_fields() {
 
     // Verify all expected fields exist
     assert!(body.get("low_stock_threshold").is_some(), "Missing low_stock_threshold");
-    assert!(body.get("alert_enabled").is_some(), "Missing alert_enabled");
-    assert!(body.get("auto_replenish_enabled").is_some(), "Missing auto_replenish_enabled");
-    assert!(body.get("default_page_size").is_some(), "Missing default_page_size");
+    assert!(body.get("idempotency_ttl_days").is_some(), "Missing idempotency_ttl_days");
 }
 
 // ============================================================================
@@ -119,9 +115,7 @@ async fn test_update_settings_success() {
     // Update settings
     let update_request = serde_json::json!({
         "low_stock_threshold": 15,
-        "alert_enabled": true,
-        "auto_replenish_enabled": false,
-        "default_page_size": 25
+        "idempotency_ttl_days": 14
     });
 
     let response = client
@@ -141,16 +135,12 @@ async fn test_update_settings_success() {
     let body: SettingsResponse = response.json().await.expect("Failed to parse JSON");
 
     assert_eq!(body.low_stock_threshold, 15);
-    assert!(body.alert_enabled);
-    assert!(!body.auto_replenish_enabled);
-    assert_eq!(body.default_page_size, 25);
+    assert_eq!(body.idempotency_ttl_days, 14);
 
     // Restore original settings
     let restore_request = serde_json::json!({
         "low_stock_threshold": original.low_stock_threshold,
-        "alert_enabled": original.alert_enabled,
-        "auto_replenish_enabled": original.auto_replenish_enabled,
-        "default_page_size": original.default_page_size
+        "idempotency_ttl_days": original.idempotency_ttl_days
     });
 
     let _ = client
@@ -193,9 +183,7 @@ async fn test_update_settings_partial() {
     // Restore original settings
     let restore_request = serde_json::json!({
         "low_stock_threshold": original.low_stock_threshold,
-        "alert_enabled": original.alert_enabled,
-        "auto_replenish_enabled": original.auto_replenish_enabled,
-        "default_page_size": original.default_page_size
+        "idempotency_ttl_days": original.idempotency_ttl_days
     });
 
     let _ = client
@@ -212,9 +200,7 @@ async fn test_update_settings_invalid_threshold() {
 
     let update_request = serde_json::json!({
         "low_stock_threshold": -1,  // Invalid: negative
-        "alert_enabled": true,
-        "auto_replenish_enabled": false,
-        "default_page_size": 20
+        "idempotency_ttl_days": 7
     });
 
     let response = client
@@ -226,19 +212,17 @@ async fn test_update_settings_invalid_threshold() {
 
     // Should reject negative threshold
     let status = response.status().as_u16();
-    assert!(status == 200 || status == 400, "Expected 200 or 400, got {}", status);
+    assert!(status == 400 || status == 422, "Expected 400 or 422, got {}", status);
 }
 
 #[tokio::test]
-async fn test_update_settings_invalid_page_size() {
+async fn test_update_settings_invalid_ttl_days() {
     let client = create_client();
     let url = format!("{}/admin/settings", get_base_url());
 
     let update_request = serde_json::json!({
         "low_stock_threshold": 10,
-        "alert_enabled": true,
-        "auto_replenish_enabled": false,
-        "default_page_size": 0  // Invalid: zero
+        "idempotency_ttl_days": 0  // Invalid: zero
     });
 
     let response = client
@@ -248,9 +232,9 @@ async fn test_update_settings_invalid_page_size() {
         .await
         .expect("Failed to send request");
 
-    // Should reject zero page size
+    // Should reject zero TTL days
     let status = response.status().as_u16();
-    assert!(status == 200 || status == 400, "Expected 200 or 400, got {}", status);
+    assert!(status == 400 || status == 422, "Expected 400 or 422, got {}", status);
 }
 
 #[tokio::test]
@@ -269,11 +253,10 @@ async fn test_update_settings_persistence() {
 
     // Update settings
     let new_threshold = 42;
+    let new_ttl = 21;
     let update_request = serde_json::json!({
         "low_stock_threshold": new_threshold,
-        "alert_enabled": !original.alert_enabled,
-        "auto_replenish_enabled": !original.auto_replenish_enabled,
-        "default_page_size": 50
+        "idempotency_ttl_days": new_ttl
     });
 
     let update_response = client
@@ -295,16 +278,12 @@ async fn test_update_settings_persistence() {
     let updated: SettingsResponse = verify_response.json().await.expect("Failed to parse JSON");
 
     assert_eq!(updated.low_stock_threshold, new_threshold);
-    assert_eq!(updated.alert_enabled, !original.alert_enabled);
-    assert_eq!(updated.auto_replenish_enabled, !original.auto_replenish_enabled);
-    assert_eq!(updated.default_page_size, 50);
+    assert_eq!(updated.idempotency_ttl_days, new_ttl);
 
     // Restore original settings
     let restore_request = serde_json::json!({
         "low_stock_threshold": original.low_stock_threshold,
-        "alert_enabled": original.alert_enabled,
-        "auto_replenish_enabled": original.auto_replenish_enabled,
-        "default_page_size": original.default_page_size
+        "idempotency_ttl_days": original.idempotency_ttl_days
     });
 
     let _ = client

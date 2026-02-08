@@ -6,7 +6,7 @@ use sea_orm::entity::prelude::*;
 #[sea_orm(table_name = "inventory_items")]
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
-    pub sku_id: i64,
+    pub sku_id: u64,
     pub quantity: i32,
     pub created_at: DateTime,
     pub last_updated_at: DateTime,
