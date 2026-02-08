@@ -69,6 +69,11 @@ export default [
         component: './inventory/ledger',
       },
       {
+        name: 'idempotency',
+        path: '/inventory/idempotency',
+        component: './inventory/idempotency',
+      },
+      {
         path: '/inventory/detail/:skuId',
         redirect: '/inventory/list',
       },

@@ -110,3 +110,21 @@ export async function getDashboardChartData(): Promise<InventoryAPI.DashboardCha
     method: 'GET',
   });
 }
+
+// =============================================================================
+// Idempotency Records APIs
+// =============================================================================
+
+const IDEMPOTENCY_URL = '/api/admin/idempotency-records';
+
+/**
+ * Get idempotency records list (冪等性レコード一覧)
+ */
+export async function getIdempotencyRecords(
+  params: InventoryAPI.IdempotencyListParams,
+): Promise<InventoryAPI.IdempotencyListResponse> {
+  return request<InventoryAPI.IdempotencyListResponse>(IDEMPOTENCY_URL, {
+    method: 'GET',
+    params,
+  });
+}

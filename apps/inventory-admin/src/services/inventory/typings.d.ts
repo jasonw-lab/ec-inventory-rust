@@ -149,4 +149,29 @@ declare namespace InventoryAPI {
   interface DashboardChartData {
     data: ChartDataPoint[];
   }
+
+  // Idempotency Records (冪等性レコード)
+  interface IdempotencyRecord {
+    id: number;
+    operation_id: string;
+    operation_type: 'DECREASE' | 'COMPENSATE' | 'INQUIRE';
+    sku_id: number;
+    quantity: number;
+    status: 'APPLIED' | 'SKIPPED' | 'FAILED';
+    error_message?: string;
+    created_at: string;
+  }
+
+  interface IdempotencyListResponse {
+    items: IdempotencyRecord[];
+    pagination: PaginationInfo;
+  }
+
+  interface IdempotencyListParams {
+    operation_id?: string;
+    statuses?: string;
+    operation_types?: string;
+    page?: number;
+    per_page?: number;
+  }
 }
