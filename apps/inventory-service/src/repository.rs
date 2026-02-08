@@ -22,6 +22,6 @@ pub use idempotency_repo::IdempotencyRepositoryImpl;
 pub use inventory_repo::InventoryRepositoryImpl;
 pub use ledger_repo::LedgerRepositoryImpl;
 pub use traits::{
-    IdempotencyRepository, InventoryFilter, InventoryRepository, InventorySort, LedgerRepository,
-    StockStatusFilter,
+    HourlyStats, IdempotencyFilter, IdempotencyRepository, InventoryFilter, InventoryRepository,
+    InventorySort, LedgerFilter, LedgerRepository, StockStatusFilter,
 };

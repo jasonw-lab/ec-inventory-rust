@@ -19,6 +19,9 @@ pub enum ApiError {
     /// 404 Not Found - SKU not found
     SkuNotFound(u64),
 
+    /// 404 Not Found - Generic not found
+    NotFound(String),
+
     /// 409 Conflict - Operation ID conflict
     OperationIdConflict(String),
 
@@ -50,6 +53,7 @@ impl ApiError {
         match self {
             Self::ValidationError(_) => "VALIDATION_ERROR",
             Self::SkuNotFound(_) => "SKU_NOT_FOUND",
+            Self::NotFound(_) => "NOT_FOUND",
             Self::OperationIdConflict(_) => "OPERATION_ID_CONFLICT",
             Self::ConcurrencyConflict(_) => "CONCURRENCY_CONFLICT",
             Self::InsufficientStock { .. } => "INSUFFICIENT_STOCK",
@@ -65,7 +69,7 @@ impl ApiError {
     pub fn status_code(&self) -> StatusCode {
         match self {
             Self::ValidationError(_) => StatusCode::BAD_REQUEST,
-            Self::SkuNotFound(_) => StatusCode::NOT_FOUND,
+            Self::SkuNotFound(_) | Self::NotFound(_) => StatusCode::NOT_FOUND,
             Self::OperationIdConflict(_) | Self::ConcurrencyConflict(_) => StatusCode::CONFLICT,
             Self::InsufficientStock { .. }
             | Self::ExcessiveCompensation { .. }
@@ -85,6 +89,7 @@ impl IntoResponse for ApiError {
         let message = match &self {
             Self::ValidationError(msg) => msg.clone(),
             Self::SkuNotFound(sku_id) => format!("SKU {} not found", sku_id),
+            Self::NotFound(msg) => msg.clone(),
             Self::OperationIdConflict(op_id) => {
                 format!("Operation ID {} already used with different parameters", op_id)
             }

@@ -16,3 +16,27 @@ pub use response::{
     AdjustmentResponse, HistoryEntry, HistoryListResponse, InventoryDetailResponse,
     InventoryListItem, InventoryListResponse, PaginationInfo,
 };
+
+// ISSUE-007: Dashboard API DTOs
+pub use response::{
+    AlertItem, ChartDataPoint, DashboardAlertsResponse, DashboardChartResponse,
+    DashboardSummaryResponse,
+};
+
+// ISSUE-009: Ledger API DTOs
+pub use request::LedgerListQuery;
+pub use response::{LedgerEntry, LedgerListResponse};
+
+// ISSUE-010: Idempotency Records API DTOs
+pub use request::IdempotencyListQuery;
+pub use response::{IdempotencyListResponse, IdempotencyRecordDto};
+
+// ISSUE-011: Import API DTOs
+pub use request::{ImportExecuteRequest, ImportRow, ImportType};
+pub use response::{
+    ImportError, ImportExecuteResponse, ImportPreviewResponse, ImportPreviewRow, ImportStats,
+};
+
+// ISSUE-012: Settings API DTOs
+pub use request::UpdateSettingsRequest;
+pub use response::SettingsResponse;

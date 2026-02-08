@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, TimeZone, Utc};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction,
-    EntityTrait, QueryFilter, Set,
+    EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 
 use crate::domain::{
@@ -13,7 +13,7 @@ use crate::domain::{
 use crate::infrastructure::persistence::entity::operation_idempotency;
 
 use super::error::RepositoryError;
-use super::traits::IdempotencyRepository;
+use super::traits::{IdempotencyFilter, IdempotencyRepository};
 
 /// MySQL implementation of IdempotencyRepository.
 pub struct IdempotencyRepositoryImpl {
@@ -133,5 +133,103 @@ impl IdempotencyRepository for IdempotencyRepositoryImpl {
             .await?;
 
         Ok(result.rows_affected)
+    }
+
+    async fn find_list(
+        &self,
+        filter: &IdempotencyFilter,
+        offset: u64,
+        limit: u64,
+    ) -> Result<Vec<IdempotencyRecord>, RepositoryError> {
+        let mut query = operation_idempotency::Entity::find();
+
+        // Apply operation ID filter
+        if let Some(ref op_id) = filter.operation_id {
+            if filter.operation_id_prefix {
+                query = query.filter(operation_idempotency::Column::OperationId.starts_with(op_id));
+            } else {
+                query = query.filter(operation_idempotency::Column::OperationId.eq(op_id.clone()));
+            }
+        }
+
+        // Apply status filter
+        if let Some(ref statuses) = filter.statuses {
+            if !statuses.is_empty() {
+                let status_strs: Vec<String> = statuses.iter().map(|s| s.as_str().to_string()).collect();
+                query = query.filter(operation_idempotency::Column::Status.is_in(status_strs));
+            }
+        }
+
+        // Apply operation type filter
+        if let Some(ref types) = filter.operation_types {
+            if !types.is_empty() {
+                let type_strs: Vec<String> = types.iter().map(|t| t.as_str().to_string()).collect();
+                query = query.filter(operation_idempotency::Column::OperationType.is_in(type_strs));
+            }
+        }
+
+        // Order by created_at descending
+        let models = query
+            .order_by_desc(operation_idempotency::Column::CreatedAt)
+            .offset(offset)
+            .limit(limit)
+            .all(&self.db)
+            .await?;
+
+        models.into_iter().map(Self::to_domain).collect()
+    }
+
+    async fn count(&self, filter: &IdempotencyFilter) -> Result<u64, RepositoryError> {
+        let mut query = operation_idempotency::Entity::find();
+
+        // Apply operation ID filter
+        if let Some(ref op_id) = filter.operation_id {
+            if filter.operation_id_prefix {
+                query = query.filter(operation_idempotency::Column::OperationId.starts_with(op_id));
+            } else {
+                query = query.filter(operation_idempotency::Column::OperationId.eq(op_id.clone()));
+            }
+        }
+
+        // Apply status filter
+        if let Some(ref statuses) = filter.statuses {
+            if !statuses.is_empty() {
+                let status_strs: Vec<String> = statuses.iter().map(|s| s.as_str().to_string()).collect();
+                query = query.filter(operation_idempotency::Column::Status.is_in(status_strs));
+            }
+        }
+
+        // Apply operation type filter
+        if let Some(ref types) = filter.operation_types {
+            if !types.is_empty() {
+                let type_strs: Vec<String> = types.iter().map(|t| t.as_str().to_string()).collect();
+                query = query.filter(operation_idempotency::Column::OperationType.is_in(type_strs));
+            }
+        }
+
+        let count = query.count(&self.db).await?;
+        Ok(count)
+    }
+
+    async fn find_by_id_readonly(
+        &self,
+        operation_id: &OperationId,
+    ) -> Result<Option<IdempotencyRecord>, RepositoryError> {
+        let result = operation_idempotency::Entity::find_by_id(operation_id.value().to_string())
+            .one(&self.db)
+            .await?;
+
+        match result {
+            Some(model) => Ok(Some(Self::to_domain(model)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn count_failed(&self) -> Result<u64, RepositoryError> {
+        let count = operation_idempotency::Entity::find()
+            .filter(operation_idempotency::Column::Status.eq("FAILED"))
+            .count(&self.db)
+            .await?;
+        Ok(count)
     }
 }

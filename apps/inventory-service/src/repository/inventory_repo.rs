@@ -202,4 +202,26 @@ impl InventoryRepository for InventoryRepositoryImpl {
         let count = query.count(&self.db).await?;
         Ok(count)
     }
+
+    async fn count_all(&self) -> Result<u64, RepositoryError> {
+        let count = inventory_items::Entity::find().count(&self.db).await?;
+        Ok(count)
+    }
+
+    async fn count_out_of_stock(&self) -> Result<u64, RepositoryError> {
+        let count = inventory_items::Entity::find()
+            .filter(inventory_items::Column::Quantity.eq(0))
+            .count(&self.db)
+            .await?;
+        Ok(count)
+    }
+
+    async fn count_low_stock(&self, threshold: i32) -> Result<u64, RepositoryError> {
+        let count = inventory_items::Entity::find()
+            .filter(inventory_items::Column::Quantity.gt(0))
+            .filter(inventory_items::Column::Quantity.lt(threshold))
+            .count(&self.db)
+            .await?;
+        Ok(count)
+    }
 }
