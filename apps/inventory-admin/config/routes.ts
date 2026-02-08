@@ -79,6 +79,12 @@ export default [
         component: './inventory/import',
       },
       {
+        name: 'settings',
+        icon: 'setting',
+        path: '/inventory/settings',
+        component: './inventory/settings',
+      },
+      {
         path: '/inventory/detail/:skuId',
         redirect: '/inventory/list',
       },

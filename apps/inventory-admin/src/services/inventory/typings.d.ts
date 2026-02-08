@@ -222,4 +222,15 @@ declare namespace InventoryAPI {
     failed: number;
     errors: ImportExecuteError[];
   }
+
+  // System Settings
+  interface SettingsResponse {
+    low_stock_threshold: number;
+    idempotency_ttl_days: number;
+  }
+
+  interface UpdateSettingsRequest {
+    low_stock_threshold?: number;
+    idempotency_ttl_days?: number;
+  }
 }
