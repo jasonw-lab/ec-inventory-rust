@@ -150,8 +150,8 @@ const IdempotencyRecords: React.FC = () => {
 
           const queryParams: InventoryAPI.IdempotencyListParams = {
             operation_id: params.operation_id,
-            statuses,
-            operation_types: operationTypes,
+            status: statuses,
+            type: operationTypes,
             page: params.current || 1,
             per_page: params.pageSize || 20,
           };
