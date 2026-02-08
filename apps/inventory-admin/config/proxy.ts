@@ -14,56 +14,50 @@
 const INVENTORY_API_URL = process.env.INVENTORY_API_URL || 'http://127.0.0.1:8090';
 const AZURE_API_URL = process.env.AZURE_API_URL || 'https://proapi.azurewebsites.net';
 
-// Inventory management API paths
-const inventoryProxyConfig = {
-  target: INVENTORY_API_URL,
-  changeOrigin: true,
-  pathRewrite: { '^/api': '' },
-};
-
-// Other API paths (Azure)
-const azureProxyConfig = {
-  target: AZURE_API_URL,
-  changeOrigin: true,
-  pathRewrite: { '^': '' },
-};
-
 export default {
   // Local development proxy
-  dev: [
-    // Inventory management APIs -> local inventory-service (must be first)
-    {
-      context: ['/api/admin/inventory', '/api/admin/ledger', '/api/admin/dashboard'],
-      ...inventoryProxyConfig,
+  dev: {
+    // Inventory management APIs -> local inventory-service
+    // /api/admin/* -> localhost:8090/admin/*
+    '/api/admin/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
     },
     // Other APIs -> Azure
-    {
-      context: ['/api/'],
-      ...azureProxyConfig,
+    // /api/* -> azurewebsites/api/*
+    '/api/': {
+      target: AZURE_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^': '' },
     },
-  ],
+  },
   /**
    * @name 详细的代理配置
    * @doc https://github.com/chimurai/http-proxy-middleware
    */
-  test: [
-    {
-      context: ['/api/admin/inventory', '/api/admin/ledger', '/api/admin/dashboard'],
-      ...inventoryProxyConfig,
+  test: {
+    '/api/admin/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
     },
-    {
-      context: ['/api/'],
-      ...azureProxyConfig,
+    '/api/': {
+      target: AZURE_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^': '' },
     },
-  ],
-  pre: [
-    {
-      context: ['/api/admin/inventory', '/api/admin/ledger', '/api/admin/dashboard'],
-      ...inventoryProxyConfig,
+  },
+  pre: {
+    '/api/admin/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
     },
-    {
-      context: ['/api/'],
-      ...azureProxyConfig,
+    '/api/': {
+      target: AZURE_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^': '' },
     },
-  ],
+  },
 };
