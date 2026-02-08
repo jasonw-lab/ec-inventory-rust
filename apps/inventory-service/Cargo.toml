@@ -60,3 +60,58 @@ path = "src/main.rs"
 [lib]
 name = "inventory_service"
 path = "src/lib.rs"
+
+# =============================================================================
+# Lint Configuration
+# See: docs/impl/impl-guide.md
+# =============================================================================
+
+[lints.rust]
+# deny: コンパイルエラー
+unsafe_code = "deny"
+unused_must_use = "deny"
+unreachable_code = "deny"
+
+# warn: 警告
+unused_variables = "warn"
+unused_imports = "warn"
+dead_code = "warn"
+
+# Phase 2 で warn に移行予定
+# missing_docs = "warn"
+
+[lints.clippy]
+# deny: 絶対に許可しない
+unused_async = "deny"
+
+# Phase 2 で warn/deny へ移行予定（既存コード修正後）
+# cast_possible_truncation = "warn"
+# cast_sign_loss = "warn"
+# cast_possible_wrap = "warn"
+# arithmetic_side_effects = "warn"
+
+# パフォーマンス・セキュリティ
+perf = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+
+# pedantic は段階的導入（現時点では allow）
+# pedantic = { level = "warn", priority = -1 }
+
+# 複雑度
+cognitive_complexity = "warn"
+too_many_lines = "warn"
+too_many_arguments = "warn"
+
+# クリーンアップ
+redundant_clone = "warn"
+needless_collect = "warn"
+
+# allow: チームで合意済み
+module_name_repetitions = "allow"
+module_inception = "allow"
+unnecessary_wraps = "allow"
+wrong_self_convention = "allow"
+single_match_else = "allow"
+match_bool = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"

@@ -16,6 +16,9 @@
 - `docs/plan/plan.md` - 実装フェーズとステップの定義
 - `docs/plan/ai-implement.md` - AI実装ガイド
 
+### 実装ガイド
+- `docs/impl/impl-guide.md` - Rust Lint設定ガイド（Clippy/Cargo.toml）
+
 ### 実装状況
 - `docs/implementation/` - 実装済み機能のサマリ
 - `docs/issues/` - Issue管理（個別のIssueファイル）
