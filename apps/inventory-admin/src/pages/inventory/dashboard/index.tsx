@@ -63,7 +63,7 @@ const InventoryDashboard: React.FC = () => {
       dataIndex: 'sku_id',
       key: 'sku_id',
       render: (skuId: number) => (
-        <a onClick={() => history.push(`/inventory/detail/${skuId}`)}>{skuId}</a>
+        <a onClick={() => history.push(`/inventory/list?sku_id=${skuId}`)}>{skuId}</a>
       ),
     },
     {

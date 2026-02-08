@@ -64,10 +64,8 @@ export default [
         component: './inventory/list',
       },
       {
-        name: 'detail',
         path: '/inventory/detail/:skuId',
-        component: './inventory/detail',
-        hideInMenu: true,
+        redirect: '/inventory/list',
       },
     ],
   },
