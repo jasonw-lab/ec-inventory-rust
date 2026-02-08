@@ -9,13 +9,35 @@
  *
  * @doc https://umijs.org/docs/guides/proxy
  */
+
+// Environment variables with defaults
+const INVENTORY_API_URL = process.env.INVENTORY_API_URL || 'http://127.0.0.1:8090';
+const AZURE_API_URL = process.env.AZURE_API_URL || 'https://proapi.azurewebsites.net';
+
 export default {
-  // Local development proxy to inventory-service backend
+  // Local development proxy
   dev: {
-    '/api/admin/': {
-      target: 'http://127.0.0.1:8080',
+    // Inventory management APIs -> local inventory-service
+    '/api/admin/inventory': {
+      target: INVENTORY_API_URL,
       changeOrigin: true,
       pathRewrite: { '^/api': '' },
+    },
+    '/api/admin/ledger': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
+    '/api/admin/dashboard': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
+    // Other APIs -> Azure
+    '/api/': {
+      target: AZURE_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^': '' },
     },
   },
   /**
@@ -23,16 +45,45 @@ export default {
    * @doc https://github.com/chimurai/http-proxy-middleware
    */
   test: {
-    // localhost:8000/api/** -> https://preview.pro.ant.design/api/**
+    '/api/admin/inventory': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
+    '/api/admin/ledger': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
+    '/api/admin/dashboard': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
     '/api/': {
-      target: 'https://proapi.azurewebsites.net',
+      target: AZURE_API_URL,
       changeOrigin: true,
       pathRewrite: { '^': '' },
     },
   },
   pre: {
+    '/api/admin/inventory': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
+    '/api/admin/ledger': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
+    '/api/admin/dashboard': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+      pathRewrite: { '^/api': '' },
+    },
     '/api/': {
-      target: 'your pre url',
+      target: AZURE_API_URL,
       changeOrigin: true,
       pathRewrite: { '^': '' },
     },

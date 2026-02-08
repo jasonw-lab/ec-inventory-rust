@@ -33,6 +33,11 @@ functions/*
 .umi-production
 .umi-test
 
+# environment variables (keep .env.example)
+.env
+.env.local
+.env.*.local
+
 # screenshot
 screenshot
 .firebase
