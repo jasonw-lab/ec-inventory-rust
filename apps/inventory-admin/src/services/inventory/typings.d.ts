@@ -89,6 +89,35 @@ declare namespace InventoryAPI {
     details?: Record<string, unknown>;
   }
 
+  // Ledger (変動履歴)
+  interface LedgerEntry {
+    id: number;
+    operation_id: string;
+    target_operation_id?: string;
+    sku_id: number;
+    operation_type: 'DECREASE' | 'COMPENSATE' | 'ADJUSTMENT' | 'INITIAL_LOAD';
+    change_amount: number;
+    before_quantity: number;
+    after_quantity: number;
+    reason?: string;
+    created_at: string;
+  }
+
+  interface LedgerListResponse {
+    entries: LedgerEntry[];
+    pagination: PaginationInfo;
+  }
+
+  interface LedgerListParams {
+    sku_id?: number;
+    operation_type?: string;
+    start_date?: string;
+    end_date?: string;
+    operation_id?: string;
+    page?: number;
+    per_page?: number;
+  }
+
   // Dashboard Summary
   interface DashboardSummary {
     total_skus: number;

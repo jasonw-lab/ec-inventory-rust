@@ -2,6 +2,7 @@
 import { request } from '@umijs/max';
 
 const BASE_URL = '/api/admin/inventory';
+const LEDGER_URL = '/api/admin/ledger';
 
 /**
  * Get inventory list
@@ -49,6 +50,31 @@ export async function getInventoryHistory(
   return request<InventoryAPI.HistoryListResponse>(`${BASE_URL}/${skuId}/history`, {
     method: 'GET',
     params,
+  });
+}
+
+/**
+ * Get ledger list (変動履歴一覧)
+ */
+export async function getLedgerList(
+  params: InventoryAPI.LedgerListParams,
+): Promise<InventoryAPI.LedgerListResponse> {
+  return request<InventoryAPI.LedgerListResponse>(LEDGER_URL, {
+    method: 'GET',
+    params,
+  });
+}
+
+/**
+ * Export ledger as CSV (変動履歴エクスポート)
+ */
+export async function exportLedgerCsv(
+  params: Omit<InventoryAPI.LedgerListParams, 'page' | 'per_page'>,
+): Promise<Blob> {
+  return request<Blob>(`${LEDGER_URL}/export`, {
+    method: 'GET',
+    params,
+    responseType: 'blob',
   });
 }
 
