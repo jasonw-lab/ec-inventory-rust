@@ -152,27 +152,25 @@ declare namespace InventoryAPI {
 
   // Idempotency Records (冪等性レコード)
   interface IdempotencyRecord {
+    id: number;
     operation_id: string;
     operation_type: 'DECREASE' | 'COMPENSATE' | 'INQUIRE';
     sku_id: number;
     quantity: number;
     status: 'APPLIED' | 'SKIPPED' | 'FAILED';
-    seen_count: number;
-    created_at: string;
-    last_seen_at: string;
     error_message?: string;
+    created_at: string;
   }
 
   interface IdempotencyListResponse {
-    records: IdempotencyRecord[];
+    items: IdempotencyRecord[];
     pagination: PaginationInfo;
   }
 
   interface IdempotencyListParams {
     operation_id?: string;
-    prefix?: boolean;
-    status?: string;
-    type?: string;
+    statuses?: string;
+    operation_types?: string;
     page?: number;
     per_page?: number;
   }

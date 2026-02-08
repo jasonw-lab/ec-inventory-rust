@@ -83,25 +83,11 @@ const IdempotencyRecords: React.FC = () => {
       },
     },
     {
-      title: 'Seen Count',
-      dataIndex: 'seen_count',
-      valueType: 'digit',
-      width: 80,
-      hideInSearch: true,
-    },
-    {
       title: 'Created At',
       dataIndex: 'created_at',
       valueType: 'dateTime',
       width: 180,
       sorter: true,
-      hideInSearch: true,
-    },
-    {
-      title: 'Last Seen',
-      dataIndex: 'last_seen_at',
-      valueType: 'dateTime',
-      width: 180,
       hideInSearch: true,
     },
   ];
@@ -116,7 +102,7 @@ const IdempotencyRecords: React.FC = () => {
       <ProTable<InventoryAPI.IdempotencyRecord, InventoryAPI.IdempotencyListParams>
         headerTitle="Idempotency Records"
         actionRef={actionRef}
-        rowKey="operation_id"
+        rowKey="id"
         search={{
           labelWidth: 120,
         }}
@@ -124,7 +110,7 @@ const IdempotencyRecords: React.FC = () => {
           onClick: () => setSelectedRecord(record),
           style: {
             cursor: 'pointer',
-            backgroundColor: selectedRecord?.operation_id === record.operation_id ? '#e6f7ff' : undefined,
+            backgroundColor: selectedRecord?.id === record.id ? '#e6f7ff' : undefined,
           },
         })}
         request={async (params) => {
@@ -150,8 +136,8 @@ const IdempotencyRecords: React.FC = () => {
 
           const queryParams: InventoryAPI.IdempotencyListParams = {
             operation_id: params.operation_id,
-            status: statuses,
-            type: operationTypes,
+            statuses,
+            operation_types: operationTypes,
             page: params.current || 1,
             per_page: params.pageSize || 20,
           };
@@ -159,7 +145,7 @@ const IdempotencyRecords: React.FC = () => {
           const response = await getIdempotencyRecords(queryParams);
 
           return {
-            data: response.records,
+            data: response.items,
             success: true,
             total: response.pagination.total_items,
           };
@@ -214,17 +200,8 @@ const IdempotencyRecords: React.FC = () => {
                 },
               },
               {
-                title: 'Seen Count',
-                dataIndex: 'seen_count',
-              },
-              {
                 title: 'Created At',
                 dataIndex: 'created_at',
-                valueType: 'dateTime',
-              },
-              {
-                title: 'Last Seen At',
-                dataIndex: 'last_seen_at',
                 valueType: 'dateTime',
               },
               {
