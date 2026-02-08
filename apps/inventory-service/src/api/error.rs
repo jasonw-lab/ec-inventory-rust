@@ -139,6 +139,7 @@ impl From<ServiceError> for ApiError {
             ServiceError::InvalidOperationType { expected, actual } => {
                 Self::InvalidOperationType { expected, actual }
             }
+            ServiceError::ConcurrencyConflict(msg) => Self::ConcurrencyConflict(msg),
             ServiceError::Database(msg) => Self::InternalError(format!("Database error: {}", msg)),
             ServiceError::Internal(msg) => Self::InternalError(msg),
         }

@@ -21,4 +21,7 @@ pub use error::RepositoryError;
 pub use idempotency_repo::IdempotencyRepositoryImpl;
 pub use inventory_repo::InventoryRepositoryImpl;
 pub use ledger_repo::LedgerRepositoryImpl;
-pub use traits::{IdempotencyRepository, InventoryRepository, LedgerRepository};
+pub use traits::{
+    IdempotencyRepository, InventoryFilter, InventoryRepository, InventorySort, LedgerRepository,
+    StockStatusFilter,
+};

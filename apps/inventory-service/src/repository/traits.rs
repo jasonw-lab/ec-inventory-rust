@@ -8,6 +8,38 @@ use crate::domain::{IdempotencyRecord, InventoryItem, LedgerEntry, OperationId, 
 
 use super::error::RepositoryError;
 
+/// Filter options for inventory list query.
+#[derive(Debug, Clone, Default)]
+pub struct InventoryFilter {
+    /// Filter by SKU ID (exact match)
+    pub sku_id: Option<u64>,
+    /// Filter by stock status
+    pub stock_status: Option<StockStatusFilter>,
+}
+
+/// Stock status filter options.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum StockStatusFilter {
+    /// Out of stock (quantity = 0)
+    OutOfStock,
+    /// Low stock (quantity < threshold)
+    LowStock(i32),
+    /// Normal stock (quantity >= threshold)
+    Normal(i32),
+}
+
+/// Sort options for inventory list query.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum InventorySort {
+    /// Sort by SKU ID ascending (default)
+    #[default]
+    SkuAsc,
+    /// Sort by quantity ascending
+    QuantityAsc,
+    /// Sort by last_updated_at descending
+    UpdatedDesc,
+}
+
 /// Repository for inventory items.
 #[async_trait]
 pub trait InventoryRepository: Send + Sync {
@@ -35,6 +67,18 @@ pub trait InventoryRepository: Send + Sync {
         txn: &DatabaseTransaction,
         item: &InventoryItem,
     ) -> Result<(), RepositoryError>;
+
+    /// Finds inventory items with filtering, sorting, and pagination.
+    async fn find_list(
+        &self,
+        filter: &InventoryFilter,
+        sort: InventorySort,
+        offset: u64,
+        limit: u64,
+    ) -> Result<Vec<InventoryItem>, RepositoryError>;
+
+    /// Counts inventory items matching the filter.
+    async fn count(&self, filter: &InventoryFilter) -> Result<u64, RepositoryError>;
 }
 
 /// Repository for idempotency records.
@@ -93,4 +137,7 @@ pub trait LedgerRepository: Send + Sync {
         limit: u64,
         offset: u64,
     ) -> Result<Vec<LedgerEntry>, RepositoryError>;
+
+    /// Counts ledger entries by SKU ID.
+    async fn count_by_sku(&self, sku_id: SkuId) -> Result<u64, RepositoryError>;
 }
