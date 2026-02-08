@@ -156,7 +156,7 @@ declare namespace InventoryAPI {
     operation_type: 'DECREASE' | 'COMPENSATE' | 'INQUIRE';
     sku_id: number;
     quantity: number;
-    status: 'APPLIED' | 'SKIPPED' | 'FAILED';
+    status: 'APPLIED' | 'FAILED';
     seen_count: number;
     created_at: string;
     last_seen_at: string;
