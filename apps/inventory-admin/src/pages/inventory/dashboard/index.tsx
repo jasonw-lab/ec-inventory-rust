@@ -8,7 +8,7 @@ import {
 import { PageContainer, StatisticCard } from '@ant-design/pro-components';
 import { Area } from '@ant-design/plots';
 import { history, useRequest } from '@umijs/max';
-import { Badge, Button, Card, Col, Row, Table, Tooltip, Typography } from 'antd';
+import { Badge, Button, Card, Col, Row, Table, theme, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
 import React, { useCallback, useState } from 'react';
@@ -19,8 +19,10 @@ import {
 } from '@/services/inventory/api';
 
 const { Text } = Typography;
+const { useToken } = theme;
 
 const InventoryDashboard: React.FC = () => {
+  const { token } = useToken();
   const [autoRefresh, setAutoRefresh] = useState(true);
 
   // Fetch dashboard summary
@@ -139,7 +141,7 @@ const InventoryDashboard: React.FC = () => {
             statistic={{
               title: 'Total SKUs',
               value: summary?.total_skus ?? '-',
-              icon: <DatabaseOutlined style={{ fontSize: 24, color: '#1890ff' }} />,
+              icon: <DatabaseOutlined style={{ fontSize: 24, color: token.colorPrimary }} />,
             }}
             loading={summaryLoading}
           />
@@ -149,8 +151,8 @@ const InventoryDashboard: React.FC = () => {
             statistic={{
               title: 'Out of Stock',
               value: summary?.out_of_stock_count ?? '-',
-              icon: <ExclamationCircleOutlined style={{ fontSize: 24, color: '#ff4d4f' }} />,
-              valueStyle: { color: '#ff4d4f' },
+              icon: <ExclamationCircleOutlined style={{ fontSize: 24, color: token.colorError }} />,
+              valueStyle: { color: token.colorError },
             }}
             loading={summaryLoading}
           />
@@ -161,8 +163,8 @@ const InventoryDashboard: React.FC = () => {
               title: 'Low Stock',
               value: summary?.low_stock_count ?? '-',
               description: <span>Threshold: &lt; {summary?.low_stock_threshold ?? 10}</span>,
-              icon: <WarningOutlined style={{ fontSize: 24, color: '#faad14' }} />,
-              valueStyle: { color: '#faad14' },
+              icon: <WarningOutlined style={{ fontSize: 24, color: token.colorWarning }} />,
+              valueStyle: { color: token.colorWarning },
             }}
             loading={summaryLoading}
           />
@@ -172,8 +174,8 @@ const InventoryDashboard: React.FC = () => {
             statistic={{
               title: 'Normal Stock',
               value: normalStockCount,
-              icon: <DatabaseOutlined style={{ fontSize: 24, color: '#52c41a' }} />,
-              valueStyle: { color: '#52c41a' },
+              icon: <DatabaseOutlined style={{ fontSize: 24, color: token.colorSuccess }} />,
+              valueStyle: { color: token.colorSuccess },
             }}
             loading={summaryLoading}
           />
@@ -187,9 +189,9 @@ const InventoryDashboard: React.FC = () => {
             {transformedChartData.length > 0 ? (
               <Area {...chartConfig} height={300} />
             ) : (
-              <div style={{ textAlign: 'center', padding: 50, color: '#999' }}>
+              <Text type="secondary" style={{ display: 'block', textAlign: 'center', padding: 50 }}>
                 No operation data available
-              </div>
+              </Text>
             )}
           </Card>
         </Col>
@@ -258,8 +260,8 @@ const InventoryDashboard: React.FC = () => {
                 statistic={{
                   title: 'Failed Operations (Last 24 Hours)',
                   value: alerts.error_count,
-                  icon: <AlertOutlined style={{ fontSize: 24, color: '#ff4d4f' }} />,
-                  valueStyle: { color: '#ff4d4f' },
+                  icon: <AlertOutlined style={{ fontSize: 24, color: token.colorError }} />,
+                  valueStyle: { color: token.colorError },
                 }}
               />
             </Card>

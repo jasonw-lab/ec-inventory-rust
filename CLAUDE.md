@@ -118,6 +118,26 @@ src/
 - エラーハンドリングは `?` 演算子と `thiserror` を使用
 - Lint設定は `Cargo.toml [lints]` セクションを参照
 
+### Frontend (React / Ant Design Pro)
+
+- **テーマ・配色はベースに従う** - グローバルスタイル・配色を変更しない
+- **直接カラーコード禁止** - `#1890ff` などハードコードしない
+- **テーマトークン使用** - `theme.useToken()` で `token.colorPrimary` 等を取得
+- **セマンティックプロップ使用** - `<Text type="danger">` や `<Badge status="error">` を優先
+- **既存コンポーネント再利用** - ProTable, ProCard, ProDescriptions 等を使用
+
+```tsx
+// NG: 直接カラーコード
+<span style={{ color: '#ff4d4f' }}>Error</span>
+
+// OK: テーマトークン
+const { token } = theme.useToken();
+<span style={{ color: token.colorError }}>Error</span>
+
+// OK: セマンティックプロップ
+<Text type="danger">Error</Text>
+```
+
 ### Git運用
 
 - 作業ブランチ: `feature/issue-<番号>-<概要>`

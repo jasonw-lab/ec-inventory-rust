@@ -19,8 +19,13 @@ import {
   Radio,
   Space,
   Tag,
+  theme,
+  Typography,
 } from 'antd';
 import React, { useRef, useState } from 'react';
+
+const { Text } = Typography;
+const { useToken } = theme;
 import {
   createAdjustment,
   getInventoryDetail,
@@ -37,6 +42,7 @@ const statusMap: Record<string, { color: string; text: string; badge: 'error' | 
 };
 
 const InventoryList: React.FC = () => {
+  const { token } = useToken();
   const actionRef = useRef<ActionType>();
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
@@ -215,10 +221,10 @@ const InventoryList: React.FC = () => {
       dataIndex: 'change_amount',
       width: 80,
       render: (amount: number) => (
-        <span style={{ color: amount >= 0 ? 'green' : 'red' }}>
+        <Text type={amount >= 0 ? 'success' : 'danger'}>
           {amount >= 0 ? '+' : ''}
           {amount}
-        </span>
+        </Text>
       ),
     },
     {
