@@ -8,7 +8,8 @@
 ## 前提条件
 
 **フロントエンド:**
-- 既存のベースダッシュボード（共通基盤）を使用
+- **ソースコード:** `apps/inventory-admin/`
+- Ant Design Pro (React + TypeScript)
 - 0から作成するのではなく、既存フレームワークへの画面追加・改修
 - 共通コンポーネント（テーブル、フォーム、ナビゲーション等）は再利用
 
@@ -656,7 +657,10 @@ ISSUE-006（運用機能）← トレーシング、メトリクス、冪等性�
 - OpenTelemetry（トレーシング）※Phase 2
 
 **フロントエンド:**
-- 既存ベースダッシュボードのフレームワークを使用
+- **ソースコード:** `apps/inventory-admin/`
+- Ant Design Pro (React 19 + TypeScript)
+- @ant-design/pro-components (ProTable, ProForm, etc.)
+- UmiJS 4 (Max)
 - 既存共通コンポーネント（テーブル、フォーム、モーダル、ナビゲーション等）を再利用
 - UIスタイル・デザインパターンの統一
 
