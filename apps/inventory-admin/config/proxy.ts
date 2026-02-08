@@ -14,78 +14,56 @@
 const INVENTORY_API_URL = process.env.INVENTORY_API_URL || 'http://127.0.0.1:8090';
 const AZURE_API_URL = process.env.AZURE_API_URL || 'https://proapi.azurewebsites.net';
 
+// Inventory management API paths
+const inventoryProxyConfig = {
+  target: INVENTORY_API_URL,
+  changeOrigin: true,
+  pathRewrite: { '^/api': '' },
+};
+
+// Other API paths (Azure)
+const azureProxyConfig = {
+  target: AZURE_API_URL,
+  changeOrigin: true,
+  pathRewrite: { '^': '' },
+};
+
 export default {
   // Local development proxy
-  dev: {
-    // Inventory management APIs -> local inventory-service
-    '/api/admin/inventory': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
-    },
-    '/api/admin/ledger': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
-    },
-    '/api/admin/dashboard': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
+  dev: [
+    // Inventory management APIs -> local inventory-service (must be first)
+    {
+      context: ['/api/admin/inventory', '/api/admin/ledger', '/api/admin/dashboard'],
+      ...inventoryProxyConfig,
     },
     // Other APIs -> Azure
-    '/api/': {
-      target: AZURE_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^': '' },
+    {
+      context: ['/api/'],
+      ...azureProxyConfig,
     },
-  },
+  ],
   /**
    * @name 详细的代理配置
    * @doc https://github.com/chimurai/http-proxy-middleware
    */
-  test: {
-    '/api/admin/inventory': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
+  test: [
+    {
+      context: ['/api/admin/inventory', '/api/admin/ledger', '/api/admin/dashboard'],
+      ...inventoryProxyConfig,
     },
-    '/api/admin/ledger': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
+    {
+      context: ['/api/'],
+      ...azureProxyConfig,
     },
-    '/api/admin/dashboard': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
+  ],
+  pre: [
+    {
+      context: ['/api/admin/inventory', '/api/admin/ledger', '/api/admin/dashboard'],
+      ...inventoryProxyConfig,
     },
-    '/api/': {
-      target: AZURE_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^': '' },
+    {
+      context: ['/api/'],
+      ...azureProxyConfig,
     },
-  },
-  pre: {
-    '/api/admin/inventory': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
-    },
-    '/api/admin/ledger': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
-    },
-    '/api/admin/dashboard': {
-      target: INVENTORY_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^/api': '' },
-    },
-    '/api/': {
-      target: AZURE_API_URL,
-      changeOrigin: true,
-      pathRewrite: { '^': '' },
-    },
-  },
+  ],
 };
