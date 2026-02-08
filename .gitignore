@@ -29,7 +29,6 @@ package-lock.json
 .cursor/
 .idea/
 
-.claude
 
 # develop
 # .gitignore

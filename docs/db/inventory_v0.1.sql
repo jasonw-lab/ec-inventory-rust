@@ -50,7 +50,7 @@ CREATE TABLE IF NOT EXISTS operation_idempotency (
   operation_type ENUM('DECREASE','COMPENSATE','INITIAL_LOAD','ADJUSTMENT') NOT NULL,
   quantity INT NOT NULL,
   target_operation_id VARCHAR(128) NULL,
-  status ENUM('APPLIED','FAILED') NOT NULL,
+  status ENUM('APPLIED','FAILED','SKIPPED') NOT NULL,
   error_code VARCHAR(64) NULL,
   error_message VARCHAR(255) NULL,
   seen_count BIGINT UNSIGNED NOT NULL DEFAULT 1,

@@ -5,18 +5,79 @@
 --   (2026-02-01 .. 2026-04-30), including idempotency and ledger rows.
 --
 -- Notes:
--- - All operations are inserted as APPLIED to keep the dataset simple.
--- - Inventory current quantities are updated to match the generated ledger.
+-- - Operations are inserted with status APPLIED, FAILED, or SKIPPED.
+-- - Only APPLIED operations affect the inventory ledger.
+-- - Inventory current quantities are updated to match the APPLIED ledger operations.
 --
 USE ec_inventory;
 
 SET SESSION cte_max_recursion_depth = 10000;
 
--- Idempotent reset (safe to re-run)
-DELETE FROM inventory_ledger;
-DELETE FROM operation_idempotency;
-DELETE FROM inventory_items;
-DELETE FROM products;
+-- Idempotent reset: drop & recreate to ensure schema is always in sync
+DROP TABLE IF EXISTS inventory_ledger;
+DROP TABLE IF EXISTS operation_idempotency;
+DROP TABLE IF EXISTS products;
+DROP TABLE IF EXISTS inventory_items;
+
+-- Recreate tables (same as inventory_v0.1.sql)
+CREATE TABLE IF NOT EXISTS inventory_items (
+  sku_id BIGINT UNSIGNED NOT NULL,
+  quantity INT NOT NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  last_updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (sku_id),
+  CONSTRAINT chk_inventory_items_quantity_nonnegative CHECK (quantity >= 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS products (
+  sku_id BIGINT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  category VARCHAR(64) NOT NULL,
+  price INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '単価（税抜）',
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (sku_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS operation_idempotency (
+  operation_id VARCHAR(128) NOT NULL,
+  sku_id BIGINT UNSIGNED NOT NULL,
+  operation_type ENUM('DECREASE','COMPENSATE','INITIAL_LOAD','ADJUSTMENT') NOT NULL,
+  quantity INT NOT NULL,
+  target_operation_id VARCHAR(128) NULL,
+  status ENUM('APPLIED','FAILED','SKIPPED') NOT NULL,
+  error_code VARCHAR(64) NULL,
+  error_message VARCHAR(255) NULL,
+  seen_count BIGINT UNSIGNED NOT NULL DEFAULT 1,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  last_seen_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (operation_id),
+  KEY idx_operation_idempotency_created_at (created_at),
+  KEY idx_operation_idempotency_sku_created_at (sku_id, created_at),
+  KEY idx_operation_idempotency_target_operation_id (target_operation_id),
+  CONSTRAINT chk_operation_idempotency_operation_id_format CHECK (operation_id REGEXP '^[A-Za-z0-9-]{1,128}$'),
+  CONSTRAINT chk_operation_idempotency_target_operation_id_format CHECK (target_operation_id IS NULL OR target_operation_id REGEXP '^[A-Za-z0-9-]{1,128}$'),
+  CONSTRAINT chk_operation_idempotency_quantity_positive CHECK (quantity > 0)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS inventory_ledger (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  operation_id VARCHAR(128) NOT NULL,
+  target_operation_id VARCHAR(128) NULL,
+  sku_id BIGINT UNSIGNED NOT NULL,
+  operation_type ENUM('DECREASE','COMPENSATE','INITIAL_LOAD','ADJUSTMENT') NOT NULL,
+  change_amount INT NOT NULL,
+  before_quantity INT NOT NULL,
+  after_quantity INT NOT NULL,
+  reason VARCHAR(255) NULL,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  KEY idx_inventory_ledger_operation_id (operation_id),
+  KEY idx_inventory_ledger_target_operation_id (target_operation_id),
+  KEY idx_inventory_ledger_sku_created_at (sku_id, created_at),
+  CONSTRAINT chk_inventory_ledger_operation_id_format CHECK (operation_id REGEXP '^[A-Za-z0-9-]{1,128}$'),
+  CONSTRAINT chk_inventory_ledger_target_operation_id_format CHECK (target_operation_id IS NULL OR target_operation_id REGEXP '^[A-Za-z0-9-]{1,128}$')
+) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
 -- 1) Seed inventory master (SKU master is another service)
@@ -246,6 +307,13 @@ SELECT
   reason,
   created_at
 FROM tmp_ledger_rows
+WHERE NOT (
+  -- Exclude SKIPPED records (every 5th day, sku_id MOD 3 = 0)
+  (MOD(DAYOFYEAR(created_at), 5) = 0 AND MOD(sku_id, 3) = 0)
+  OR
+  -- Exclude FAILED records (every 7th day, sku_id MOD 5 = 0)
+  (MOD(DAYOFYEAR(created_at), 7) = 0 AND MOD(sku_id, 5) = 0)
+)
 ORDER BY created_at, operation_id;
 
 -- 3-2) Insert idempotency records
@@ -268,9 +336,22 @@ SELECT
   operation_type,
   ABS(change_amount) AS quantity,
   target_operation_id,
-  'APPLIED' AS status,
-  NULL AS error_code,
-  NULL AS error_message,
+  CASE
+    -- Every 5th day, make some SKIPPED records (about 20% of daily operations)
+    WHEN MOD(DAYOFYEAR(created_at), 5) = 0 AND MOD(sku_id, 3) = 0 THEN 'SKIPPED'
+    -- Every 7th day, make some FAILED records (about 14% of daily operations)
+    WHEN MOD(DAYOFYEAR(created_at), 7) = 0 AND MOD(sku_id, 5) = 0 THEN 'FAILED'
+    -- Rest are APPLIED
+    ELSE 'APPLIED'
+  END AS status,
+  CASE
+    WHEN MOD(DAYOFYEAR(created_at), 7) = 0 AND MOD(sku_id, 5) = 0 THEN 'INSUFFICIENT_STOCK'
+    ELSE NULL
+  END AS error_code,
+  CASE
+    WHEN MOD(DAYOFYEAR(created_at), 7) = 0 AND MOD(sku_id, 5) = 0 THEN '在庫不足のため処理失敗'
+    ELSE NULL
+  END AS error_message,
   1 AS seen_count,
   created_at,
   created_at AS last_seen_at
@@ -288,6 +369,13 @@ JOIN (
       operation_id,
       ROW_NUMBER() OVER (PARTITION BY sku_id ORDER BY created_at DESC, operation_id DESC) AS rn
     FROM tmp_ledger_rows
+    WHERE NOT (
+      -- Exclude SKIPPED records
+      (MOD(DAYOFYEAR(created_at), 5) = 0 AND MOD(sku_id, 3) = 0)
+      OR
+      -- Exclude FAILED records
+      (MOD(DAYOFYEAR(created_at), 7) = 0 AND MOD(sku_id, 5) = 0)
+    )
   ) t
   WHERE rn = 1
 ) last_by_sku ON last_by_sku.sku_id = ii.sku_id
