@@ -155,6 +155,8 @@ impl TryFrom<&str> for OperationType {
 pub enum OperationStatus {
     /// Operation was successfully applied
     Applied,
+    /// Operation was skipped (duplicate idempotent request)
+    Skipped,
     /// Operation failed
     Failed,
 }
@@ -164,6 +166,7 @@ impl OperationStatus {
     pub fn as_str(&self) -> &'static str {
         match self {
             Self::Applied => "APPLIED",
+            Self::Skipped => "SKIPPED",
             Self::Failed => "FAILED",
         }
     }

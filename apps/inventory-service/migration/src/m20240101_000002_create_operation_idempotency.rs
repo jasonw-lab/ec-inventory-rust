@@ -45,7 +45,7 @@ impl MigrationTrait for Migration {
                         ColumnDef::new(OperationIdempotency::Status)
                             .enumeration(
                                 Alias::new("operation_status"),
-                                ["APPLIED", "FAILED"],
+                                ["APPLIED", "SKIPPED", "FAILED"],
                             )
                             .not_null(),
                     )

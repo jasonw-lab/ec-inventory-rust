@@ -120,6 +120,7 @@ fn build_idempotency_filter(query: &IdempotencyListQuery) -> Result<IdempotencyF
             .filter(|s| !s.is_empty())
             .map(|s| match s.trim().to_uppercase().as_str() {
                 "APPLIED" => Ok(OperationStatus::Applied),
+                "SKIPPED" => Ok(OperationStatus::Skipped),
                 "FAILED" => Ok(OperationStatus::Failed),
                 other => Err(format!("invalid status: {}", other)),
             })

@@ -178,7 +178,7 @@ pub struct IdempotencyListQuery {
     #[serde(default)]
     pub prefix: bool,
 
-    /// Filter by statuses (comma-separated: APPLIED,FAILED)
+    /// Filter by statuses (comma-separated: APPLIED,SKIPPED,FAILED)
     pub status: Option<String>,
 
     /// Filter by operation types (comma-separated: DECREASE,COMPENSATE,ADJUSTMENT)
