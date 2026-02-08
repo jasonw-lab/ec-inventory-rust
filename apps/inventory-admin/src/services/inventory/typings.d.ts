@@ -88,4 +88,36 @@ declare namespace InventoryAPI {
     message: string;
     details?: Record<string, unknown>;
   }
+
+  // Dashboard Summary
+  interface DashboardSummary {
+    total_skus: number;
+    out_of_stock_count: number;
+    low_stock_count: number;
+    low_stock_threshold: number;
+  }
+
+  // Dashboard Alerts
+  interface AlertItem {
+    sku_id: number;
+    quantity: number;
+    last_updated_at: string;
+  }
+
+  interface DashboardAlerts {
+    out_of_stock: AlertItem[];
+    low_stock: AlertItem[];
+    error_count: number;
+  }
+
+  // Dashboard Chart
+  interface ChartDataPoint {
+    hour: string;
+    decrease_count: number;
+    compensate_count: number;
+  }
+
+  interface DashboardChartData {
+    data: ChartDataPoint[];
+  }
 }

@@ -50,7 +50,13 @@ export default [
     routes: [
       {
         path: '/inventory',
-        redirect: '/inventory/list',
+        redirect: '/inventory/dashboard',
+      },
+      {
+        name: 'dashboard',
+        icon: 'dashboard',
+        path: '/inventory/dashboard',
+        component: './inventory/dashboard',
       },
       {
         name: 'list',
