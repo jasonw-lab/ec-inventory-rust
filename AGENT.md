@@ -103,9 +103,9 @@ git push origin --delete <branch>
 ### レビュー指摘
 レビュー時同じフォルダに `{file}_qa.md` に以下の形式で追記
 ```
-- Q1 2025/01/01 14:00  {ai model}(指摘者)
+- Q1 2025/01/01 14:00 あなたの名前
 xxxxx
-- Q2 2025/01/01 14:01  {ai model}(指摘者)
+- Q2 2025/01/01 14:01  あなたの名前
 xxxxx
 ```
 
@@ -114,7 +114,7 @@ xxxxx
 対象設計書を更新する。
 `{file}_qa.md` に以下の形式で追記
 ```
-- Q1の回答 2025/01/01 14:02  {ai model}(回答者)
+- Q1の回答 2025/01/01 14:02  あなたの名前
 xxxxx
 ```
 
@@ -125,7 +125,7 @@ xxxxx
 ## Issue対応フロー
 
 ### 1. ブランチ作成
-- 最新コードは origin/develop を pull 済み
+- 最新コードは origin/develop を 基準とする
 ```bash
 git fetch origin
 ```

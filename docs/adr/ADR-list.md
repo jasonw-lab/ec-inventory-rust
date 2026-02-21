@@ -24,7 +24,7 @@
 | 6 | ADR-006 並行制御と整合性 | 未作成 | Phase1 | ロック戦略/分離レベル/ホットSKU | ADR-003 |
 | 7 | ADR-007 監査ログと補償 | 未作成 | Phase1 | ledger設計/補償紐付け/初期データ | ADR-003,005 |
 | 8 | ADR-008 可観測性 | 未作成 | Phase2 | メトリクス/トレーシング/アラート | ADR-004 |
-| 9 | ADR-009 セキュリティ | 未作成 | Phase2 | 認証/認可/レート制限 | ADR-004 |
+| 9 | ADR-009 セキュリティ（認証・認可設計） | 検討中 | Phase1/2 | 認証/認可/JWT/RBAC/Redis/レート制限 | ADR-001,004 |
 | 10 | ADR-010 実行基盤とデプロイ | 未作成 | Phase2 | K8s vs ECS/マイグレーション/リトライ | ADR-001 |
 | 11 | ADR-011 分散トランザクション統合 | 未作成 | Phase3 | Seata連携/フェーズ移行条件 | ALL |
 | 12 | ADR-012 テスト戦略 | 未作成 | Phase2 | 競合テスト/負荷試験/プロパティテスト | ADR-005,006 |
@@ -96,11 +96,15 @@
 - アラート条件/SLO紐付け
 - 出力先（Prometheus/OTLP）とサンプリング
 
-### ADR-009 セキュリティ
+### ADR-009 セキュリティ（認証・認可設計）
 
-- 認証/認可（内部通信前提、mTLS/JWT/APIキー）
+- JWT Bearer Token認証（RS256非対称鍵方式、Phase 1から商用グレード）
+- RBAC（ADMIN/OPERATOR/VIEWER/SERVICE）
+- Redis: トークンブラックリスト（即時失効）、分散レート制限
+- M2M（サービス間）静的JWT認証、鍵ローテーションによる緊急失効
+- Refresh Token Rotation（30秒Grace Period）
+- Phase 2: Fail-Closed Redis、JWKS連携、ec-demo Claims マッピング
 - 信頼境界とGateway責務
-- レート制限/DoS耐性
 
 ### ADR-010 実行基盤とデプロイ
 
