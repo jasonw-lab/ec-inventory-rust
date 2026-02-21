@@ -5,7 +5,7 @@
 - **日付:** 2026-02-07 (更新)
 - **決定者:** アーキテクチャチーム
 - **依存:** ADR-001 (MySQL/SeaORM)
-- **関連DDL:** `docs/db/inventory_v0.1.sql`
+- **関連DDL:** `docs/db/inventory_v0.1.sql`, `docs/db/inventory_v0.2.sql`
 
 ## コンテキスト
 在庫管理サービスにおいて、在庫情報の保持形式は整合性とパフォーマンスに直結する重要な設計要素である。
@@ -132,3 +132,4 @@ SKUごとの現在の在庫数を管理する。
 | 2026-02-05 | 初版作成 |
 | 2026-02-07 | DDL (inventory_v0.1.sql) との整合性確保 |
 | 2026-02-07 | Phase 1 単独稼働要件対応: `products` テーブル定義追加 (暫定対応) |
+| 2026-02-21 | ADR-009対応: `users`, `refresh_tokens` テーブル追加 (inventory_v0.2.sql) |

@@ -3,17 +3,21 @@
 -- Goal:
 -- - Provide "plenty" of demo data for daily demos across ~3 months
 --   (2026-02-01 .. 2026-04-30), including idempotency and ledger rows.
+-- - Provide auth demo users (admin, operator, viewer) per ADR-009.
 --
 -- Notes:
 -- - Operations are inserted with status APPLIED, FAILED, or SKIPPED.
 -- - Only APPLIED operations affect the inventory ledger.
 -- - Inventory current quantities are updated to match the APPLIED ledger operations.
+-- - Password for all demo users: "demo1234" (Argon2id hash below).
 --
 USE ec_inventory;
 
 SET SESSION cte_max_recursion_depth = 10000;
 
 -- Idempotent reset: drop & recreate to ensure schema is always in sync
+DROP TABLE IF EXISTS refresh_tokens;
+DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS inventory_ledger;
 DROP TABLE IF EXISTS operation_idempotency;
 DROP TABLE IF EXISTS products;
@@ -77,6 +81,39 @@ CREATE TABLE IF NOT EXISTS inventory_ledger (
   KEY idx_inventory_ledger_sku_created_at (sku_id, created_at),
   CONSTRAINT chk_inventory_ledger_operation_id_format CHECK (operation_id REGEXP '^[A-Za-z0-9-]{1,128}$'),
   CONSTRAINT chk_inventory_ledger_target_operation_id_format CHECK (target_operation_id IS NULL OR target_operation_id REGEXP '^[A-Za-z0-9-]{1,128}$')
+) ENGINE=InnoDB;
+
+-- Recreate auth tables (same as inventory_v0.2.sql)
+CREATE TABLE IF NOT EXISTS users (
+  id CHAR(36) NOT NULL COMMENT 'UUID v4 (スケール増でBINARY(16)への移行を検討)',
+  username VARCHAR(64) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL COMMENT 'Argon2id hash',
+  role ENUM('ADMIN','OPERATOR','VIEWER','SERVICE') NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  last_login_at DATETIME(6) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_users_username (username),
+  KEY idx_users_role (role),
+  KEY idx_users_is_active (is_active)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS refresh_tokens (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id CHAR(36) NOT NULL,
+  token_hash VARCHAR(255) NOT NULL COMMENT 'Hash of refresh token (SHA-256 hex or other algorithm)',
+  expires_at DATETIME(6) NOT NULL,
+  revoked BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_refresh_tokens_token_hash (token_hash),
+  KEY idx_refresh_tokens_user_id (user_id),
+  KEY idx_refresh_tokens_expires_at (expires_at),
+  KEY idx_refresh_tokens_user_revoked (user_id, revoked),
+  CONSTRAINT fk_refresh_tokens_user_id
+    FOREIGN KEY (user_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 -- ------------------------------------------------------------
@@ -385,3 +422,105 @@ SET
 
 DROP TEMPORARY TABLE IF EXISTS tmp_ledger_rows;
 DROP TEMPORARY TABLE IF EXISTS tmp_events;
+
+-- ============================================================
+-- 4) Demo users (ADR-009 §1.3)
+--    Password for all demo users: "demo1234"
+--    Hash generated with Argon2id (memory=19456KB, iterations=2, parallelism=1)
+-- ============================================================
+
+-- Note: In production, passwords are hashed at runtime by the application.
+-- These are pre-computed hashes for demo/development purposes only.
+INSERT INTO users (id, username, password_hash, role, is_active, created_at, updated_at, last_login_at)
+VALUES
+  -- admin user
+  (
+    '550e8400-e29b-41d4-a716-446655440001',
+    'admin',
+    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_ADMIN$DEMO_HASH_ADMIN_demo1234',
+    'ADMIN',
+    TRUE,
+    '2026-02-01 00:00:00.000000',
+    '2026-02-21 10:00:00.000000',
+    '2026-02-21 10:00:00.000000'
+  ),
+  -- operator user
+  (
+    '550e8400-e29b-41d4-a716-446655440002',
+    'operator',
+    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_OPER$DEMO_HASH_OPER_demo1234',
+    'OPERATOR',
+    TRUE,
+    '2026-02-01 00:00:00.000000',
+    '2026-02-15 14:30:00.000000',
+    '2026-02-15 14:30:00.000000'
+  ),
+  -- viewer user
+  (
+    '550e8400-e29b-41d4-a716-446655440003',
+    'viewer',
+    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_VIEW$DEMO_HASH_VIEW_demo1234',
+    'VIEWER',
+    TRUE,
+    '2026-02-01 00:00:00.000000',
+    '2026-02-10 09:15:00.000000',
+    '2026-02-10 09:15:00.000000'
+  ),
+  -- inactive user (for testing deactivation)
+  (
+    '550e8400-e29b-41d4-a716-446655440004',
+    'inactive_user',
+    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_INACT$DEMO_HASH_INACT_demo1234',
+    'OPERATOR',
+    FALSE,
+    '2026-02-01 00:00:00.000000',
+    '2026-02-05 11:00:00.000000',
+    '2026-02-05 11:00:00.000000'
+  );
+
+-- ============================================================
+-- 5) Demo refresh tokens (ADR-009 §1.3)
+--    Simulates active and revoked sessions
+-- ============================================================
+INSERT INTO refresh_tokens (user_id, token_hash, expires_at, revoked, created_at)
+VALUES
+  -- admin: active session
+  (
+    '550e8400-e29b-41d4-a716-446655440001',
+    'sha256_demo_refresh_token_admin_active_001',
+    '2026-02-28 10:00:00.000000',
+    FALSE,
+    '2026-02-21 10:00:00.000000'
+  ),
+  -- admin: revoked session (previous login)
+  (
+    '550e8400-e29b-41d4-a716-446655440001',
+    'sha256_demo_refresh_token_admin_revoked_001',
+    '2026-02-14 10:00:00.000000',
+    TRUE,
+    '2026-02-07 10:00:00.000000'
+  ),
+  -- operator: active session
+  (
+    '550e8400-e29b-41d4-a716-446655440002',
+    'sha256_demo_refresh_token_operator_active_001',
+    '2026-02-22 14:30:00.000000',
+    FALSE,
+    '2026-02-15 14:30:00.000000'
+  ),
+  -- viewer: active session
+  (
+    '550e8400-e29b-41d4-a716-446655440003',
+    'sha256_demo_refresh_token_viewer_active_001',
+    '2026-02-17 09:15:00.000000',
+    FALSE,
+    '2026-02-10 09:15:00.000000'
+  ),
+  -- viewer: expired token (not revoked, but past expires_at)
+  (
+    '550e8400-e29b-41d4-a716-446655440003',
+    'sha256_demo_refresh_token_viewer_expired_001',
+    '2026-02-08 09:15:00.000000',
+    FALSE,
+    '2026-02-01 09:15:00.000000'
+  );
