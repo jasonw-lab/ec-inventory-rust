@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 use crate::api::dto::{
     ImportError, ImportExecuteRequest, ImportExecuteResponse, ImportPreviewResponse,
-    ImportPreviewRow, ImportRow, ImportStats, ImportType,
+    ImportPreviewRow, ImportStats, ImportType,
 };
 use crate::api::error::ApiError;
 use crate::api::routes::AppState;

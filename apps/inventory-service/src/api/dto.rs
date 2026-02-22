@@ -1,11 +1,18 @@
 //! Data Transfer Objects for API requests and responses.
 
+mod auth;
 mod request;
 mod response;
 
 // Public API DTOs
 pub use request::{CompensateRequest, DecreaseRequest};
 pub use response::{CompensateResponse, DecreaseResponse, ErrorResponse, InventoryResponse};
+
+// Auth API DTOs
+pub use auth::{
+    ChangePasswordRequest, ChangePasswordResponse, LoginRequest, LoginResponse, RefreshRequest,
+    RefreshResponse, UserProfileResponse,
+};
 
 // Admin API DTOs
 pub use request::{
@@ -32,7 +39,7 @@ pub use request::IdempotencyListQuery;
 pub use response::{IdempotencyListResponse, IdempotencyRecordDto};
 
 // ISSUE-011: Import API DTOs
-pub use request::{ImportExecuteRequest, ImportRow, ImportType};
+pub use request::{ImportExecuteRequest, ImportType};
 pub use response::{
     ImportError, ImportExecuteResponse, ImportPreviewResponse, ImportPreviewRow, ImportStats,
 };

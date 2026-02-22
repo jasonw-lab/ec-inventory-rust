@@ -1,0 +1,165 @@
+//! User repository implementation.
+
+use async_trait::async_trait;
+use chrono::{TimeZone, Utc};
+use sea_orm::{
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait,
+    QueryFilter, Set,
+};
+use uuid::Uuid;
+
+use crate::domain::{Role, User};
+use crate::infrastructure::persistence::entity::users;
+
+use super::error::RepositoryError;
+
+/// User repository trait.
+#[async_trait]
+pub trait UserRepository: Send + Sync {
+    /// Finds a user by ID.
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<User>, RepositoryError>;
+
+    /// Finds a user by username.
+    async fn find_by_username(&self, username: &str) -> Result<Option<User>, RepositoryError>;
+
+    /// Creates a new user.
+    async fn create(&self, user: &User) -> Result<(), RepositoryError>;
+
+    /// Creates a new user within a transaction.
+    async fn create_in_txn(
+        &self,
+        txn: &DatabaseTransaction,
+        user: &User,
+    ) -> Result<(), RepositoryError>;
+
+    /// Updates a user.
+    async fn update(&self, user: &User) -> Result<(), RepositoryError>;
+
+    /// Updates last login timestamp.
+    async fn update_last_login(&self, user_id: Uuid) -> Result<(), RepositoryError>;
+}
+
+/// User repository implementation.
+pub struct UserRepositoryImpl {
+    db: DatabaseConnection,
+}
+
+impl UserRepositoryImpl {
+    /// Creates a new user repository.
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
+    }
+
+    fn model_to_domain(model: users::Model) -> Result<User, RepositoryError> {
+        let role: Role = model
+            .role
+            .parse()
+            .map_err(|e: String| RepositoryError::NotFound(e))?;
+
+        Ok(User {
+            id: model.id,
+            username: model.username,
+            password_hash: model.password_hash,
+            role,
+            is_active: model.is_active,
+            created_at: Utc.from_utc_datetime(&model.created_at),
+            updated_at: Utc.from_utc_datetime(&model.updated_at),
+            last_login_at: model.last_login_at.map(|dt| Utc.from_utc_datetime(&dt)),
+            tokens_invalid_before: model
+                .tokens_invalid_before
+                .map(|dt| Utc.from_utc_datetime(&dt)),
+        })
+    }
+}
+
+#[async_trait]
+impl UserRepository for UserRepositoryImpl {
+    async fn find_by_id(&self, id: Uuid) -> Result<Option<User>, RepositoryError> {
+        let model = users::Entity::find_by_id(id).one(&self.db).await?;
+
+        match model {
+            Some(m) => Ok(Some(Self::model_to_domain(m)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn find_by_username(&self, username: &str) -> Result<Option<User>, RepositoryError> {
+        let model = users::Entity::find()
+            .filter(users::Column::Username.eq(username))
+            .one(&self.db)
+            .await?;
+
+        match model {
+            Some(m) => Ok(Some(Self::model_to_domain(m)?)),
+            None => Ok(None),
+        }
+    }
+
+    async fn create(&self, user: &User) -> Result<(), RepositoryError> {
+        let active_model = users::ActiveModel {
+            id: Set(user.id),
+            username: Set(user.username.clone()),
+            password_hash: Set(user.password_hash.clone()),
+            role: Set(user.role.to_string()),
+            is_active: Set(user.is_active),
+            created_at: Set(user.created_at.naive_utc()),
+            updated_at: Set(user.updated_at.naive_utc()),
+            last_login_at: Set(user.last_login_at.map(|dt| dt.naive_utc())),
+            tokens_invalid_before: Set(user.tokens_invalid_before.map(|dt| dt.naive_utc())),
+        };
+
+        active_model.insert(&self.db).await?;
+        Ok(())
+    }
+
+    async fn create_in_txn(
+        &self,
+        txn: &DatabaseTransaction,
+        user: &User,
+    ) -> Result<(), RepositoryError> {
+        let active_model = users::ActiveModel {
+            id: Set(user.id),
+            username: Set(user.username.clone()),
+            password_hash: Set(user.password_hash.clone()),
+            role: Set(user.role.to_string()),
+            is_active: Set(user.is_active),
+            created_at: Set(user.created_at.naive_utc()),
+            updated_at: Set(user.updated_at.naive_utc()),
+            last_login_at: Set(user.last_login_at.map(|dt| dt.naive_utc())),
+            tokens_invalid_before: Set(user.tokens_invalid_before.map(|dt| dt.naive_utc())),
+        };
+
+        active_model.insert(txn).await?;
+        Ok(())
+    }
+
+    async fn update(&self, user: &User) -> Result<(), RepositoryError> {
+        let active_model = users::ActiveModel {
+            id: Set(user.id),
+            username: Set(user.username.clone()),
+            password_hash: Set(user.password_hash.clone()),
+            role: Set(user.role.to_string()),
+            is_active: Set(user.is_active),
+            created_at: Set(user.created_at.naive_utc()),
+            updated_at: Set(Utc::now().naive_utc()),
+            last_login_at: Set(user.last_login_at.map(|dt| dt.naive_utc())),
+            tokens_invalid_before: Set(user.tokens_invalid_before.map(|dt| dt.naive_utc())),
+        };
+
+        active_model.update(&self.db).await?;
+        Ok(())
+    }
+
+    async fn update_last_login(&self, user_id: Uuid) -> Result<(), RepositoryError> {
+        let now = Utc::now().naive_utc();
+
+        users::Entity::update_many()
+            .col_expr(users::Column::LastLoginAt, sea_orm::sea_query::Expr::value(now))
+            .col_expr(users::Column::UpdatedAt, sea_orm::sea_query::Expr::value(now))
+            .filter(users::Column::Id.eq(user_id))
+            .exec(&self.db)
+            .await?;
+
+        Ok(())
+    }
+}

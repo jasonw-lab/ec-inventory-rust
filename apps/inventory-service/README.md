@@ -61,6 +61,27 @@ cargo build --release
 cargo test
 ```
 
+### E2Eテスト（HTTPで実APIを叩く）
+
+E2Eテストは、**起動中のInventory Service** に対してHTTPリクエストを送って検証します。
+
+```bash
+cd apps/inventory-service
+
+# 初回のみ: JWT鍵生成（/auth系の初期化で必要）
+mkdir -p keys
+openssl genrsa -out keys/private.pem 2048
+openssl rsa -in keys/private.pem -pubout -out keys/public.pem
+
+# サービス起動（.envは自動で読み込み）
+cargo run
+
+# 別ターミナルでE2E実行（SERVER__PORTに合わせてURLを指定）
+E2E_BASE_URL=http://127.0.0.1:8080 cargo test --tests -- --test-threads=1
+```
+
+詳細は `docs/test/e2e-testing.md` を参照してください。
+
 ## 環境変数
 
 | 変数名 | デフォルト値 | 説明 |
@@ -71,6 +92,9 @@ cargo test
 | LOGGING__LEVEL | info | ログレベル |
 | LOGGING__FORMAT | json | ログフォーマット（json/text） |
 | IDEMPOTENCY__TTL_DAYS | 7 | 冪等性レコード保持期間（日数） |
+| REDIS__URL | redis://127.0.0.1:6379/0 | Redis接続URL（任意。接続できない場合はインメモリにフォールバック） |
+| JWT__PRIVATE_KEY_PATH | ./keys/private.pem | RSA秘密鍵（PEM）パス（必須） |
+| JWT__PUBLIC_KEY_PATH | ./keys/public.pem | RSA公開鍵（PEM）パス（必須） |
 
 ## プロジェクト構造
 

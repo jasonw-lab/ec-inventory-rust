@@ -10,17 +10,20 @@ use tokio::sync::RwLock;
 use tower_http::timeout::TimeoutLayer;
 use std::time::Duration;
 
+use crate::auth::{LocalRs256Provider, RateLimiter};
 use crate::repository::{
     IdempotencyRepositoryImpl, InventoryRepositoryImpl, LedgerRepositoryImpl,
+    RefreshTokenRepositoryImpl, UserRepositoryImpl,
 };
-use crate::service::InventoryService;
+use crate::service::{AuthService, InventoryService};
 
 use super::handlers::{
-    handle_compensate, handle_create_adjustment, handle_dashboard_alerts, handle_dashboard_chart,
-    handle_dashboard_summary, handle_decrease, handle_export_ledger, handle_get_history,
-    handle_get_idempotency, handle_get_inventory, handle_get_inventory_detail, handle_get_settings,
-    handle_import_execute, handle_import_preview, handle_list_idempotency, handle_list_inventory,
-    handle_list_ledger, handle_update_settings,
+    handle_change_password, handle_compensate, handle_create_adjustment, handle_dashboard_alerts,
+    handle_dashboard_chart, handle_dashboard_summary, handle_decrease, handle_export_ledger,
+    handle_get_history, handle_get_idempotency, handle_get_inventory, handle_get_inventory_detail,
+    handle_get_me, handle_get_settings, handle_import_execute, handle_import_preview,
+    handle_list_idempotency, handle_list_inventory, handle_list_ledger, handle_login, handle_logout,
+    handle_refresh, handle_update_settings,
 };
 
 /// Runtime settings that can be updated.
@@ -39,6 +42,13 @@ impl Default for RuntimeSettings {
     }
 }
 
+/// Type alias for the auth service with concrete repository types.
+pub type ConcreteAuthService = AuthService<
+    UserRepositoryImpl,
+    RefreshTokenRepositoryImpl,
+    LocalRs256Provider,
+>;
+
 /// Application state shared across handlers.
 #[derive(Clone)]
 pub struct AppState {
@@ -49,21 +59,42 @@ pub struct AppState {
     pub ledger_repo: Arc<LedgerRepositoryImpl>,
     pub idempotency_repo: Arc<IdempotencyRepositoryImpl>,
     pub settings: Arc<RwLock<RuntimeSettings>>,
+    // Authentication
+    pub auth_service: Arc<ConcreteAuthService>,
+    pub auth_provider: Arc<LocalRs256Provider>,
+}
+
+/// Dependencies for creating the router.
+pub struct RouterDeps {
+    pub db: Arc<DatabaseConnection>,
+    pub auth_provider: Arc<LocalRs256Provider>,
+    pub rate_limiter: Arc<RateLimiter>,
 }
 
 /// Creates the application router with all routes.
-pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
+pub fn create_router(deps: RouterDeps) -> Router {
+    let db = deps.db;
+
     // Create repositories
     let inventory_repo = Arc::new(InventoryRepositoryImpl::new((*db).clone()));
     let idempotency_repo = Arc::new(IdempotencyRepositoryImpl::new((*db).clone()));
     let ledger_repo = Arc::new(LedgerRepositoryImpl::new((*db).clone()));
+    let user_repo = Arc::new(UserRepositoryImpl::new((*db).clone()));
+    let refresh_token_repo = Arc::new(RefreshTokenRepositoryImpl::new((*db).clone()));
 
-    // Create service
+    // Create services
     let inventory_service = Arc::new(InventoryService::new(
         (*db).clone(),
         inventory_repo.clone(),
         idempotency_repo.clone(),
         ledger_repo.clone(),
+    ));
+
+    let auth_service = Arc::new(AuthService::new(
+        user_repo,
+        refresh_token_repo,
+        deps.auth_provider.clone(),
+        deps.rate_limiter,
     ));
 
     let state = AppState {
@@ -72,7 +103,15 @@ pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
         ledger_repo,
         idempotency_repo,
         settings: Arc::new(RwLock::new(RuntimeSettings::default())),
+        auth_service,
+        auth_provider: deps.auth_provider,
     };
+
+    // Build auth routes (no authentication required)
+    let auth_routes = Router::new()
+        .route("/login", post(handle_login))
+        .route("/refresh", post(handle_refresh))
+        .route("/logout", post(handle_logout));
 
     // Build public API routes (v1)
     let v1_routes = Router::new()
@@ -80,8 +119,11 @@ pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
         .route("/inventory/compensate", post(handle_compensate))
         .route("/inventory/:sku_id", get(handle_get_inventory));
 
-    // Build admin API routes
+    // Build admin API routes (authentication required)
     let admin_routes = Router::new()
+        // User profile (ISSUE-042)
+        .route("/users/me", get(handle_get_me))
+        .route("/users/me/password", put(handle_change_password))
         // ISSUE-008: Inventory management
         .route("/inventory", get(handle_list_inventory))
         .route("/inventory/:sku_id", get(handle_get_inventory_detail))
@@ -107,6 +149,7 @@ pub fn create_router(db: Arc<DatabaseConnection>) -> Router {
     Router::new()
         .route("/health", get(health_check))
         .route("/ready", get(readiness_check))
+        .nest("/auth", auth_routes)
         .nest("/v1", v1_routes)
         // Keep backward compatibility for admin API base path.
         // Some environments route admin APIs under /v1/admin.

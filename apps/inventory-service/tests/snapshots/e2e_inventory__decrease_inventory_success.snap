@@ -1,6 +1,5 @@
 ---
 source: tests/e2e_inventory.rs
-assertion_line: 225
 expression: body
 ---
 {
@@ -8,5 +7,5 @@ expression: body
   "operation_id": "[OPERATION_ID]",
   "processed_at": "[TIMESTAMP]",
   "result": "applied",
-  "sku_id": 1001
+  "sku_id": "[SKU_ID]"
 }

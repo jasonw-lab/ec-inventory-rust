@@ -2,6 +2,7 @@
 name = "inventory-service"
 version = "0.1.0"
 edition = "2021"
+default-run = "inventory-service"
 
 [dependencies]
 # Web framework
@@ -34,6 +35,16 @@ dotenvy = "0.15"
 
 # UUID generation
 uuid = { version = "1.0", features = ["v4", "serde"] }
+
+# Authentication
+jsonwebtoken = "9"
+argon2 = "0.5"
+redis = { version = "0.25", features = ["tokio-comp", "connection-manager"] }
+bb8-redis = "0.15"
+bb8 = "0.8"
+rand = "0.8"
+sha2 = "0.10"
+hex = "0.4"
 
 # Date and time
 chrono = { version = "0.4", features = ["serde"] }

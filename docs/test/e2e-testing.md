@@ -25,19 +25,24 @@ apps/inventory-service/tests/
 
 | 変数名 | 説明 | デフォルト値 |
 |--------|------|-------------|
-| `E2E_BASE_URL` | APIのベースURL | `http://127.0.0.1:3000` |
+| `E2E_BASE_URL` | APIのベースURL | `http://127.0.0.1:8080` |
 
 ## テスト実行方法
 
 ### 前提条件
 
-1. サービスが起動していること
+1. サービスが起動していること（`SERVER__HOST` / `SERVER__PORT` を確認）
 2. データベースにテストデータが存在すること
+3. JWT鍵（RS256）が存在すること（`./keys/private.pem` / `./keys/public.pem`）
 
 ```sh
-# サービス起動
+# JWT鍵生成（初回のみ）
 cd apps/inventory-service
-source .env
+mkdir -p keys
+openssl genrsa -out keys/private.pem 2048
+openssl rsa -in keys/private.pem -pubout -out keys/public.pem
+
+# サービス起動（.env はアプリが自動で読み込み）
 cargo run
 ```
 
@@ -45,16 +50,37 @@ cargo run
 
 ```sh
 # ヘルスチェックテストのみ
-cargo test --test e2e_health
+E2E_BASE_URL=http://127.0.0.1:8080 cargo test --test e2e_health
 
 # 在庫APIテストのみ（逐次実行）
-cargo test --test e2e_inventory -- --test-threads=1
+E2E_BASE_URL=http://127.0.0.1:8080 cargo test --test e2e_inventory -- --test-threads=1
 
 # 全E2Eテスト
-cargo test --test e2e_health --test e2e_inventory -- --test-threads=1
+E2E_BASE_URL=http://127.0.0.1:8080 cargo test --tests -- --test-threads=1
 
 # ベースURL指定
 E2E_BASE_URL=http://localhost:8080 cargo test --test e2e_inventory -- --test-threads=1
+```
+
+### 環境別の例（LAN上のDBを利用）
+
+例: MySQL / Redis が `192.168.1.199` にある場合（あなたの環境向け）
+
+```env
+# apps/inventory-service/.env
+DATABASE__URL=mysql://root:123456@192.168.1.199:3307/ec_inventory
+REDIS__URL=redis://192.168.1.199:6379/0
+SERVER__HOST=127.0.0.1
+SERVER__PORT=8090
+JWT__PRIVATE_KEY_PATH=./keys/private.pem
+JWT__PUBLIC_KEY_PATH=./keys/public.pem
+```
+
+```sh
+cd apps/inventory-service
+cargo run
+
+E2E_BASE_URL=http://127.0.0.1:8090 cargo test --tests -- --test-threads=1
 ```
 
 ## `--test-threads=1` オプション
@@ -161,7 +187,17 @@ assertion failed: Expected 200, got 404
 
 **対処:**
 1. データベースにデモデータを投入
-2. `docs/db/inventory_demo_data_v0.1.sql` を実行
+2. `docs/db/inventory_demo_data_v0.1.sql`（または `docs/db/inventory_demo_data_v0.2.sql`）を実行
+
+### JWT鍵がない
+
+```
+Failed to read private key from ./keys/private.pem
+```
+
+**対処:**
+1. `apps/inventory-service/keys/` を作成
+2. `openssl genrsa ...` / `openssl rsa ...` で鍵を生成（上記参照）
 
 ### スナップショット不一致
 

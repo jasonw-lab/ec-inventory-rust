@@ -9,4 +9,7 @@
 mod settings;
 
 // Re-export public API
-pub use settings::{DatabaseSettings, IdempotencySettings, LoggingSettings, ServerSettings, Settings};
+pub use settings::{
+    AuthSettings, DatabaseSettings, IdempotencySettings, JwtSettings, LoggingSettings,
+    RedisSettings, ServerSettings, Settings,
+};
