@@ -305,6 +305,30 @@ export default [
     ],
   },
   {
+    name: 'system',
+    icon: 'setting',
+    path: '/system',
+    routes: [
+      {
+        path: '/system',
+        redirect: '/system/profile',
+      },
+      {
+        name: 'profile',
+        icon: 'user',
+        path: '/system/profile',
+        component: './system/profile',
+      },
+      {
+        name: 'users',
+        icon: 'team',
+        path: '/system/users',
+        component: './system/users',
+        access: 'canAdmin',
+      },
+    ],
+  },
+  {
     path: '/',
     redirect: '/dashboard/analysis',
   },
