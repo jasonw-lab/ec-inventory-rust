@@ -1,0 +1,12 @@
+---
+source: tests/e2e_inventory.rs
+expression: body
+---
+{
+  "current_quantity": "[QUANTITY]",
+  "operation_id": "[OPERATION_ID]",
+  "processed_at": "[TIMESTAMP]",
+  "result": "applied",
+  "sku_id": "[SKU_ID]",
+  "target_operation_id": "[TARGET_OPERATION_ID]"
+}

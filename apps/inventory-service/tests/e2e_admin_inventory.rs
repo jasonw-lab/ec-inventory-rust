@@ -4,11 +4,11 @@
 //! with redactions for dynamic fields.
 //!
 //! # Environment Variables
-//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:3000")
+//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:8080")
 //!
 //! # Running Tests
 //! ```sh
-//! E2E_BASE_URL=http://127.0.0.1:3000 cargo test --test e2e_admin_inventory -- --test-threads=1
+//! E2E_BASE_URL=http://127.0.0.1:8080 cargo test --test e2e_admin_inventory -- --test-threads=1
 //! ```
 
 use reqwest::Client;
@@ -110,7 +110,7 @@ struct ErrorResponse {
 // ============================================================================
 
 fn get_base_url() -> String {
-    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".to_string())
+    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string())
 }
 
 fn create_client() -> Client {
@@ -423,7 +423,9 @@ async fn test_create_adjustment_concurrency_conflict() {
 
     let body: serde_json::Value = response.json().await.expect("Failed to parse JSON");
     assert_eq!(
-        body.get("code").and_then(|v| v.as_str()),
+        body.get("error")
+            .and_then(|e| e.get("code"))
+            .and_then(|v| v.as_str()),
         Some("CONCURRENCY_CONFLICT")
     );
 }

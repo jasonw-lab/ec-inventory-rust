@@ -17,4 +17,4 @@ mod middleware;
 mod routes;
 
 // Re-export public API
-pub use routes::create_router;
+pub use routes::{create_router, RouterDeps};

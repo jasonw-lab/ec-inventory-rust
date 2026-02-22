@@ -157,6 +157,7 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 | `created_at` | DATETIME(6) | NOT NULL, DEFAULT | 作成日時 |
 | `updated_at` | DATETIME(6) | NOT NULL, DEFAULT ON UPDATE | 更新日時 |
 | `last_login_at` | DATETIME(6) | NULL | 最終ログイン日時 |
+| `tokens_invalid_before` | DATETIME(6) | NULL | この日時より前に発行されたAccess Tokenを一括無効化 (Q8: bulk revoke) |
 
 #### テーブル: `refresh_tokens`
 
@@ -167,9 +168,17 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 | `token_hash` | VARCHAR(255) | UNIQUE, NOT NULL | Refresh Tokenのハッシュ |
 | `expires_at` | DATETIME(6) | NOT NULL | 有効期限 |
 | `revoked` | BOOLEAN | NOT NULL, DEFAULT FALSE | 失効フラグ |
+| `revoked_at` | DATETIME(6) | NULL | 失効日時 (Q3: 30秒猶予判定用。revoke時に NOW() をセット) |
 | `created_at` | DATETIME(6) | NOT NULL, DEFAULT | 作成日時 |
 
 - **INDEX:** `user_id`, `expires_at` (クリーンアップ用)
+
+> **Grace Period 判定ロジック (Q3):**
+> ```
+> revoked = FALSE                                                   → 有効
+> revoked = TRUE AND revoked_at > NOW() - INTERVAL 30 SECOND       → 猶予中（再利用許可）
+> revoked = TRUE AND revoked_at <= NOW() - INTERVAL 30 SECOND      → 失効済み（拒否）
+> ```
 
 ### 1.4 認証API
 
@@ -217,7 +226,7 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 ```
 
 - **Refresh Token Rotation:** refresh使用時に旧トークンを無効化し、新しいペアを発行する。
-- **Grace Period (猶予期間):** ネットワーク遅延や並行リクエストによる競合での意図しないログアウトを防ぐため、旧Refresh Tokenは無効化後も **30秒間** は再利用を許容する設計とする。
+- **Grace Period (猶予期間):** ネットワーク遅延や並行リクエストによる競合での意図しないログアウトを防ぐため、旧Refresh Tokenは無効化後も **30秒間** は再利用を許容する。`revoked_at` カラムに失効日時をセットし、`revoked_at > NOW() - INTERVAL 30 SECOND` の間は再利用を許可する（Q3対応）。
 
 #### POST `/auth/logout`
 
@@ -231,8 +240,24 @@ openssl rsa -in keys/private.pem -pubout -out keys/public.pem
 }
 ```
 
-- Refresh Tokenを `revoked = TRUE` に更新（MySQL）。
+- Refresh Tokenを `revoked = TRUE, revoked_at = NOW()` に更新（MySQL）。
 - Access Tokenの `jti` をRedisブラックリストに追加（即時失効）。
+
+#### ユーザー無効化・パスワード変更時の全セッション強制切断 (Q8)
+
+`users.tokens_invalid_before = NOW()` を更新することで、当該ユーザーが保有する全Access Tokenを無効化する。個々のjtiを列挙する必要がないため、JWTのステートレス性を維持しつつbulk revokeを実現する。
+
+```
+強制切断処理:
+  1. users.tokens_invalid_before = NOW()  ← 全既存Access Token無効化
+  2. UPDATE refresh_tokens SET revoked=TRUE, revoked_at=NOW()
+     WHERE user_id=? AND revoked=FALSE    ← 全Refresh Token無効化
+
+JWT検証ミドルウェア内の判定順序:
+  1. JWT署名・有効期限チェック
+  2. Redisブラックリスト照合（jti）→ ログアウト時の即時失効
+  3. users.tokens_invalid_before 照合 → iat < tokens_invalid_before なら401
+```
 
 ### 1.5 Axumミドルウェア実装方針
 
@@ -609,3 +634,6 @@ ec-demo（Spring Security）のJWT Claimsと在庫サービスのRoleを対応�
 | 2026-02-21 | Phase 1をRS256（商用方式）に変更。HS256は代替案へ移動 |
 | 2026-02-21 | Redis追加（トークンブラックリスト、分散レート制限、障害時フォールバック） |
 | 2026-02-21 | QA反映: Refresh Token猶予期間、Phase 2 Fail-Closed化、M2M静的トークン方針の明記 |
+| 2026-02-22 | QA(Q3)反映: `refresh_tokens.revoked_at` カラム追加、Grace Period判定ロジック明記 |
+| 2026-02-22 | QA(Q8)反映: `users.tokens_invalid_before` カラム追加、全セッション強制切断実装方針追記 |
+| 2026-02-22 | QA(Q10)反映: ADR-005（旧ドラフト）をSupersededとし、ADR-009を正本として統一 |

@@ -57,9 +57,9 @@ pub struct InventoryResponse {
     pub last_updated_at: DateTime<Utc>,
 }
 
-/// Error response structure
+/// Inner error details
 #[derive(Debug, Clone, Serialize)]
-pub struct ErrorResponse {
+pub struct ErrorDetails {
     /// Error code
     pub code: String,
 
@@ -71,17 +71,26 @@ pub struct ErrorResponse {
     pub details: Option<serde_json::Value>,
 }
 
+/// Error response structure (wrapped in "error" object per API design)
+#[derive(Debug, Clone, Serialize)]
+pub struct ErrorResponse {
+    /// Error object wrapper
+    pub error: ErrorDetails,
+}
+
 impl ErrorResponse {
     pub fn new(code: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
-            code: code.into(),
-            message: message.into(),
-            details: None,
+            error: ErrorDetails {
+                code: code.into(),
+                message: message.into(),
+                details: None,
+            },
         }
     }
 
     pub fn with_details(mut self, details: serde_json::Value) -> Self {
-        self.details = Some(details);
+        self.error.details = Some(details);
         self
     }
 }

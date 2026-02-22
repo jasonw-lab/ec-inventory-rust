@@ -1,18 +1,18 @@
 //! E2E tests for health check endpoints.
 //!
 //! # Environment Variables
-//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:3000")
+//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:8080")
 //!
 //! # Running Tests
 //! ```sh
-//! E2E_BASE_URL=http://127.0.0.1:3000 cargo test --test e2e_health
+//! E2E_BASE_URL=http://127.0.0.1:8080 cargo test --test e2e_health
 //! ```
 
 use reqwest::Client;
 use std::time::Duration;
 
 fn get_base_url() -> String {
-    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".to_string())
+    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string())
 }
 
 fn create_client() -> Client {

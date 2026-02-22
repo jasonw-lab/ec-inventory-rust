@@ -1,11 +1,11 @@
 //! E2E tests for Dashboard API (/admin/dashboard/*).
 //!
 //! # Environment Variables
-//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:3000")
+//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:8080")
 //!
 //! # Running Tests
 //! ```sh
-//! E2E_BASE_URL=http://127.0.0.1:3000 cargo test --test e2e_dashboard -- --test-threads=1
+//! E2E_BASE_URL=http://127.0.0.1:8080 cargo test --test e2e_dashboard -- --test-threads=1
 //! ```
 
 use reqwest::Client;
@@ -60,7 +60,7 @@ struct ChartDataPoint {
 // ============================================================================
 
 fn get_base_url() -> String {
-    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".to_string())
+    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string())
 }
 
 fn create_client() -> Client {

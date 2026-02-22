@@ -1,11 +1,11 @@
 //! E2E tests for Idempotency Records API (/admin/idempotency-records/*).
 //!
 //! # Environment Variables
-//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:3000")
+//! - `E2E_BASE_URL`: Base URL of the API (default: "http://127.0.0.1:8080")
 //!
 //! # Running Tests
 //! ```sh
-//! E2E_BASE_URL=http://127.0.0.1:3000 cargo test --test e2e_idempotency -- --test-threads=1
+//! E2E_BASE_URL=http://127.0.0.1:8080 cargo test --test e2e_idempotency -- --test-threads=1
 //! ```
 
 use reqwest::Client;
@@ -50,9 +50,15 @@ struct PaginationInfo {
 
 #[allow(dead_code)]
 #[derive(Debug, Deserialize)]
-struct ErrorResponse {
+struct ErrorDetails {
     code: String,
     message: String,
+}
+
+#[allow(dead_code)]
+#[derive(Debug, Deserialize)]
+struct ErrorResponse {
+    error: ErrorDetails,
 }
 
 // ============================================================================
@@ -60,7 +66,7 @@ struct ErrorResponse {
 // ============================================================================
 
 fn get_base_url() -> String {
-    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:3000".to_string())
+    std::env::var("E2E_BASE_URL").unwrap_or_else(|_| "http://127.0.0.1:8080".to_string())
 }
 
 fn create_client() -> Client {
@@ -270,7 +276,7 @@ async fn test_get_idempotency_record_not_found() {
 
     let body: ErrorResponse = response.json().await.expect("Failed to parse JSON");
 
-    assert_eq!(body.code, "NOT_FOUND");
+    assert_eq!(body.error.code, "NOT_FOUND");
 }
 
 #[tokio::test]

@@ -6,6 +6,7 @@ use axum::{
     Json,
 };
 
+use crate::auth::AuthError;
 use crate::service::ServiceError;
 
 use super::dto::ErrorResponse;
@@ -15,6 +16,15 @@ use super::dto::ErrorResponse;
 pub enum ApiError {
     /// 400 Bad Request - Validation errors
     ValidationError(String),
+
+    /// 400 Bad Request - Current password is invalid
+    CurrentPasswordInvalid,
+
+    /// 401 Unauthorized - Authentication required or failed
+    Unauthorized(String),
+
+    /// 403 Forbidden - Insufficient permissions
+    Forbidden(String),
 
     /// 404 Not Found - SKU not found
     SkuNotFound(u64),
@@ -43,6 +53,9 @@ pub enum ApiError {
     /// 422 Unprocessable Entity - Invalid operation type
     InvalidOperationType { expected: String, actual: String },
 
+    /// 429 Too Many Requests - Rate limit exceeded
+    RateLimitExceeded { retry_after_secs: u64 },
+
     /// 500 Internal Server Error
     InternalError(String),
 }
@@ -52,6 +65,9 @@ impl ApiError {
     pub fn code(&self) -> &'static str {
         match self {
             Self::ValidationError(_) => "VALIDATION_ERROR",
+            Self::CurrentPasswordInvalid => "CURRENT_PASSWORD_INVALID",
+            Self::Unauthorized(_) => "UNAUTHORIZED",
+            Self::Forbidden(_) => "FORBIDDEN",
             Self::SkuNotFound(_) => "SKU_NOT_FOUND",
             Self::NotFound(_) => "NOT_FOUND",
             Self::OperationIdConflict(_) => "OPERATION_ID_CONFLICT",
@@ -61,6 +77,7 @@ impl ApiError {
             Self::QuantityOverflow { .. } => "QUANTITY_OVERFLOW",
             Self::TargetOperationNotFound(_) => "TARGET_OPERATION_NOT_FOUND",
             Self::InvalidOperationType { .. } => "INVALID_OPERATION_TYPE",
+            Self::RateLimitExceeded { .. } => "RATE_LIMIT_EXCEEDED",
             Self::InternalError(_) => "INTERNAL_ERROR",
         }
     }
@@ -68,7 +85,9 @@ impl ApiError {
     /// Returns the HTTP status code.
     pub fn status_code(&self) -> StatusCode {
         match self {
-            Self::ValidationError(_) => StatusCode::BAD_REQUEST,
+            Self::ValidationError(_) | Self::CurrentPasswordInvalid => StatusCode::BAD_REQUEST,
+            Self::Unauthorized(_) => StatusCode::UNAUTHORIZED,
+            Self::Forbidden(_) => StatusCode::FORBIDDEN,
             Self::SkuNotFound(_) | Self::NotFound(_) => StatusCode::NOT_FOUND,
             Self::OperationIdConflict(_) | Self::ConcurrencyConflict(_) => StatusCode::CONFLICT,
             Self::InsufficientStock { .. }
@@ -76,6 +95,7 @@ impl ApiError {
             | Self::QuantityOverflow { .. }
             | Self::TargetOperationNotFound(_)
             | Self::InvalidOperationType { .. } => StatusCode::UNPROCESSABLE_ENTITY,
+            Self::RateLimitExceeded { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::InternalError(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
     }
@@ -88,6 +108,9 @@ impl IntoResponse for ApiError {
 
         let message = match &self {
             Self::ValidationError(msg) => msg.clone(),
+            Self::CurrentPasswordInvalid => "Current password is incorrect".to_string(),
+            Self::Unauthorized(msg) => msg.clone(),
+            Self::Forbidden(msg) => msg.clone(),
             Self::SkuNotFound(sku_id) => format!("SKU {} not found", sku_id),
             Self::NotFound(msg) => msg.clone(),
             Self::OperationIdConflict(op_id) => {
@@ -111,6 +134,9 @@ impl IntoResponse for ApiError {
             }
             Self::InvalidOperationType { expected, actual } => {
                 format!("Invalid operation type: expected {}, got {}", expected, actual)
+            }
+            Self::RateLimitExceeded { retry_after_secs } => {
+                format!("Rate limit exceeded. Try again in {} seconds", retry_after_secs)
             }
             Self::InternalError(msg) => msg.clone(),
         };
@@ -147,6 +173,26 @@ impl From<ServiceError> for ApiError {
             ServiceError::ConcurrencyConflict(msg) => Self::ConcurrencyConflict(msg),
             ServiceError::Database(msg) => Self::InternalError(format!("Database error: {}", msg)),
             ServiceError::Internal(msg) => Self::InternalError(msg),
+        }
+    }
+}
+
+impl From<AuthError> for ApiError {
+    fn from(err: AuthError) -> Self {
+        match err {
+            AuthError::InvalidCredentials => Self::Unauthorized("Invalid credentials".to_string()),
+            AuthError::TokenExpired => Self::Unauthorized("Token expired".to_string()),
+            AuthError::InvalidToken(msg) => Self::Unauthorized(format!("Invalid token: {}", msg)),
+            AuthError::TokenRevoked => Self::Unauthorized("Token has been revoked".to_string()),
+            AuthError::AccountDisabled => Self::Forbidden("Account is disabled".to_string()),
+            AuthError::RateLimitExceeded { retry_after_secs } => {
+                Self::RateLimitExceeded { retry_after_secs }
+            }
+            AuthError::UserNotFound => Self::NotFound("User not found".to_string()),
+            AuthError::InsufficientPermissions(msg) => Self::Forbidden(msg),
+            AuthError::PasswordValidation(msg) => Self::ValidationError(msg),
+            AuthError::CurrentPasswordInvalid => Self::CurrentPasswordInvalid,
+            AuthError::Internal(msg) => Self::InternalError(msg),
         }
     }
 }
