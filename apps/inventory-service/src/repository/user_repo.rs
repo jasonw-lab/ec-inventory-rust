@@ -51,13 +51,15 @@ impl UserRepositoryImpl {
     }
 
     fn model_to_domain(model: users::Model) -> Result<User, RepositoryError> {
+        let id = Uuid::parse_str(&model.id)
+            .map_err(|e| RepositoryError::DataIntegrity(format!("invalid users.id UUID: {e}")))?;
         let role: Role = model
             .role
             .parse()
             .map_err(|e: String| RepositoryError::NotFound(e))?;
 
         Ok(User {
-            id: model.id,
+            id,
             username: model.username,
             password_hash: model.password_hash,
             role,
@@ -75,7 +77,7 @@ impl UserRepositoryImpl {
 #[async_trait]
 impl UserRepository for UserRepositoryImpl {
     async fn find_by_id(&self, id: Uuid) -> Result<Option<User>, RepositoryError> {
-        let model = users::Entity::find_by_id(id).one(&self.db).await?;
+        let model = users::Entity::find_by_id(id.to_string()).one(&self.db).await?;
 
         match model {
             Some(m) => Ok(Some(Self::model_to_domain(m)?)),
@@ -97,7 +99,7 @@ impl UserRepository for UserRepositoryImpl {
 
     async fn create(&self, user: &User) -> Result<(), RepositoryError> {
         let active_model = users::ActiveModel {
-            id: Set(user.id),
+            id: Set(user.id.to_string()),
             username: Set(user.username.clone()),
             password_hash: Set(user.password_hash.clone()),
             role: Set(user.role.to_string()),
@@ -118,7 +120,7 @@ impl UserRepository for UserRepositoryImpl {
         user: &User,
     ) -> Result<(), RepositoryError> {
         let active_model = users::ActiveModel {
-            id: Set(user.id),
+            id: Set(user.id.to_string()),
             username: Set(user.username.clone()),
             password_hash: Set(user.password_hash.clone()),
             role: Set(user.role.to_string()),
@@ -135,7 +137,7 @@ impl UserRepository for UserRepositoryImpl {
 
     async fn update(&self, user: &User) -> Result<(), RepositoryError> {
         let active_model = users::ActiveModel {
-            id: Set(user.id),
+            id: Set(user.id.to_string()),
             username: Set(user.username.clone()),
             password_hash: Set(user.password_hash.clone()),
             role: Set(user.role.to_string()),
@@ -156,7 +158,7 @@ impl UserRepository for UserRepositoryImpl {
         users::Entity::update_many()
             .col_expr(users::Column::LastLoginAt, sea_orm::sea_query::Expr::value(now))
             .col_expr(users::Column::UpdatedAt, sea_orm::sea_query::Expr::value(now))
-            .filter(users::Column::Id.eq(user_id))
+            .filter(users::Column::Id.eq(user_id.to_string()))
             .exec(&self.db)
             .await?;
 

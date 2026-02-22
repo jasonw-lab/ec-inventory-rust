@@ -7,7 +7,7 @@ use sea_orm::entity::prelude::*;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub token_hash: String,
-    pub user_id: Uuid,
+    pub user_id: String,
     pub expires_at: DateTime,
     pub created_at: DateTime,
     #[sea_orm(column_name = "revoked")]

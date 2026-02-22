@@ -66,6 +66,8 @@ fn default_refresh_token_ttl() -> u64 {
 pub struct RedisSettings {
     /// Redis connection URL
     pub url: String,
+    /// Redis password (optional)
+    pub password: Option<String>,
     /// Connection pool size (default: 10)
     #[serde(default = "default_redis_pool_size")]
     pub pool_size: u32,

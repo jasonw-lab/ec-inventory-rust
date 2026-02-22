@@ -22,4 +22,8 @@ pub enum RepositoryError {
     /// Concurrency conflict (optimistic lock failure)
     #[error("concurrency conflict: {0}")]
     ConcurrencyConflict(String),
+
+    /// Data integrity error (unexpected/invalid data in database)
+    #[error("data integrity error: {0}")]
+    DataIntegrity(String),
 }
