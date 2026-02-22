@@ -19,7 +19,7 @@ mod ledger;
 mod user;
 
 // Re-export public API
-pub use auth::{AuthClaims, TokenType};
+pub use auth::{AuthClaims, TokenType, JWT_AUDIENCE, JWT_ISSUER};
 pub use error::DomainError;
 pub use idempotency::{IdempotencyRecord, OperationId, OperationStatus, OperationType};
 pub use inventory::{InventoryItem, Quantity, SkuId};
