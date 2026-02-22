@@ -10,6 +10,7 @@ pub struct Model {
     pub user_id: Uuid,
     pub expires_at: DateTime,
     pub created_at: DateTime,
+    #[sea_orm(column_name = "revoked")]
     pub is_revoked: bool,
     /// Timestamp when the token was revoked (for grace period)
     pub revoked_at: Option<DateTime>,
