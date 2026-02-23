@@ -45,6 +45,10 @@ pub enum AuthError {
     #[error("Current password is incorrect")]
     CurrentPasswordInvalid,
 
+    /// Username is already in use
+    #[error("Duplicate username: {0}")]
+    DuplicateUsername(String),
+
     /// Internal error
     #[error("Internal authentication error: {0}")]
     Internal(String),

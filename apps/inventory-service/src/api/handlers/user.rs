@@ -8,8 +8,9 @@ use axum::{
 use validator::Validate;
 
 use crate::api::dto::{
-    ChangePasswordRequest, ChangePasswordResponse, UserListItem, UserListQuery, UserListResponse,
-    UserPagination, UserProfileResponse,
+    ChangePasswordRequest, ChangePasswordResponse, CreateUserRequest, CreateUserResponse,
+    UserListItem, UserListQuery, UserListResponse, UserPagination, UserProfileResponse,
+    parse_create_role,
 };
 use crate::api::error::ApiError;
 use crate::api::routes::AppState;
@@ -131,4 +132,38 @@ pub async fn handle_list_users(
             total_pages,
         },
     }))
+}
+
+/// POST /v1/admin/users
+/// Creates a new user (admin only).
+pub async fn handle_create_user(
+    State(state): State<AppState>,
+    claims: AuthClaims,
+    Json(req): Json<CreateUserRequest>,
+) -> Result<(StatusCode, Json<CreateUserResponse>), ApiError> {
+    if claims.role != Role::Admin {
+        return Err(ApiError::Forbidden("Admin access required".to_string()));
+    }
+
+    req.validate()
+        .map_err(|e| ApiError::ValidationError(e.to_string()))?;
+
+    let role = parse_create_role(&req.role).map_err(ApiError::ValidationError)?;
+
+    let user = state
+        .auth_service
+        .create_user(&req.username, &req.password, role)
+        .await
+        .map_err(ApiError::from)?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(CreateUserResponse {
+            id: user.id,
+            username: user.username,
+            role: user.role.to_string(),
+            is_active: user.is_active,
+            created_at: user.created_at,
+        }),
+    ))
 }

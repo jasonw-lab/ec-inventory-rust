@@ -5,6 +5,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 use uuid::Uuid;
 use validator::Validate;
 
+use crate::domain::Role;
+
 /// Request body for POST /auth/login
 #[derive(Debug, Clone, Deserialize, Validate)]
 pub struct LoginRequest {
@@ -77,6 +79,32 @@ pub struct UserProfileResponse {
     pub last_login_at: Option<DateTime<Utc>>,
 }
 
+/// Request body for POST /v1/admin/users
+#[derive(Debug, Clone, Deserialize, Validate)]
+pub struct CreateUserRequest {
+    /// Username (3-64 chars, [A-Za-z0-9_])
+    #[validate(length(min = 3, max = 64))]
+    #[validate(custom(function = "validate_username"))]
+    pub username: String,
+
+    /// Initial password (min 8 chars)
+    #[validate(length(min = 8, max = 128))]
+    pub password: String,
+
+    /// Role (ADMIN / OPERATOR / VIEWER). SERVICE is not allowed via API.
+    pub role: String,
+}
+
+/// Response for POST /v1/admin/users
+#[derive(Debug, Clone, Serialize)]
+pub struct CreateUserResponse {
+    pub id: Uuid,
+    pub username: String,
+    pub role: String,
+    pub is_active: bool,
+    pub created_at: DateTime<Utc>,
+}
+
 /// Request body for PUT /v1/admin/users/me/password
 #[derive(Debug, Clone, Deserialize, Validate)]
 pub struct ChangePasswordRequest {
@@ -142,6 +170,26 @@ where
             )),
         },
     }
+}
+
+fn validate_username(username: &str) -> Result<(), validator::ValidationError> {
+    static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    let re = RE.get_or_init(|| regex::Regex::new(r"^[A-Za-z0-9_]{3,64}$").unwrap());
+    if re.is_match(username) {
+        Ok(())
+    } else {
+        let mut err = validator::ValidationError::new("invalid_username");
+        err.message = Some("username must be 3-64 chars of [A-Za-z0-9_]".into());
+        Err(err)
+    }
+}
+
+pub fn parse_create_role(role: &str) -> Result<Role, String> {
+    let parsed = role.parse::<Role>()?;
+    if parsed == Role::Service {
+        return Err("SERVICE role cannot be created via API".to_string());
+    }
+    Ok(parsed)
 }
 
 /// User item in list response

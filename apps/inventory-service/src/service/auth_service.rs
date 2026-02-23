@@ -223,6 +223,45 @@ where
             .map_err(|e| AuthError::Internal(e.to_string()))
     }
 
+    /// Creates a new user (admin only).
+    pub async fn create_user(
+        &self,
+        username: &str,
+        password: &str,
+        role: Role,
+    ) -> Result<User, AuthError> {
+        if role == Role::Service {
+            return Err(AuthError::InsufficientPermissions(
+                "SERVICE role cannot be created via API".to_string(),
+            ));
+        }
+
+        if password.len() < 8 {
+            return Err(AuthError::PasswordValidation(
+                "Password must be at least 8 characters".to_string(),
+            ));
+        }
+
+        let existing = self
+            .user_repo
+            .find_by_username(username)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?;
+        if existing.is_some() {
+            return Err(AuthError::DuplicateUsername(username.to_string()));
+        }
+
+        let password_hash = hash_password(password)?;
+        let user = User::new(username.to_string(), password_hash, role);
+
+        self.user_repo
+            .create(&user)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?;
+
+        Ok(user)
+    }
+
     /// Changes a user's password.
     pub async fn change_password(
         &self,
