@@ -24,6 +24,7 @@ use super::handlers::{
     handle_get_me, handle_get_settings, handle_import_execute, handle_import_preview,
     handle_list_idempotency, handle_list_inventory, handle_list_ledger, handle_list_users,
     handle_create_user, handle_login, handle_logout, handle_refresh, handle_update_settings,
+    handle_reset_user_password, handle_update_user,
 };
 
 /// Runtime settings that can be updated.
@@ -123,6 +124,8 @@ pub fn create_router(deps: RouterDeps) -> Router {
     let admin_routes = Router::new()
         // User management (ISSUE-042)
         .route("/users", get(handle_list_users).post(handle_create_user))
+        .route("/users/:id", put(handle_update_user))
+        .route("/users/:id/password", put(handle_reset_user_password))
         .route("/users/me", get(handle_get_me))
         .route("/users/me/password", put(handle_change_password))
         // ISSUE-008: Inventory management

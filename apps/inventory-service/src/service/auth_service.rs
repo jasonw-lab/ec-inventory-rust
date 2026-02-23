@@ -262,6 +262,146 @@ where
         Ok(user)
     }
 
+    /// Updates a user's role and/or active status (admin only).
+    pub async fn update_user(
+        &self,
+        actor_user_id: Uuid,
+        target_user_id: Uuid,
+        role: Option<Role>,
+        is_active: Option<bool>,
+    ) -> Result<User, AuthError> {
+        let mut user = self
+            .user_repo
+            .find_by_id(target_user_id)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?
+            .ok_or(AuthError::UserNotFound)?;
+
+        if user.role == Role::Service {
+            return Err(AuthError::ServiceRoleReadonly);
+        }
+
+        // Reject setting SERVICE via API.
+        if role == Some(Role::Service) {
+            return Err(AuthError::ServiceRoleReadonly);
+        }
+
+        // Self constraints
+        if actor_user_id == target_user_id {
+            if let Some(new_role) = role {
+                if new_role != user.role {
+                    return Err(AuthError::SelfRoleChange);
+                }
+            }
+            if let Some(false) = is_active {
+                if user.is_active {
+                    return Err(AuthError::SelfDeactivation);
+                }
+            }
+        }
+
+        // Last admin protection: prevent losing the last active admin.
+        let will_be_active = is_active.unwrap_or(user.is_active);
+        let will_be_admin = role.unwrap_or(user.role) == Role::Admin;
+        let is_current_active_admin = user.is_active && user.role == Role::Admin;
+        let will_stop_being_active_admin = is_current_active_admin && !(will_be_active && will_be_admin);
+
+        if will_stop_being_active_admin {
+            let active_admins = self
+                .user_repo
+                .count_active_admins()
+                .await
+                .map_err(|e| AuthError::Internal(e.to_string()))?;
+            if active_admins <= 1 {
+                return Err(AuthError::LastAdminDeactivation);
+            }
+        }
+
+        let mut invalidate_sessions = false;
+
+        if let Some(new_role) = role {
+            if new_role != user.role {
+                user.role = new_role;
+                invalidate_sessions = true;
+            }
+        }
+        if let Some(active) = is_active {
+            if active != user.is_active {
+                user.is_active = active;
+                if !active {
+                    // Deactivation must immediately cut sessions.
+                    invalidate_sessions = true;
+                }
+            }
+        }
+
+        if invalidate_sessions {
+            user.tokens_invalid_before = Some(Utc::now());
+        }
+
+        self.user_repo
+            .update(&user)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?;
+
+        if invalidate_sessions {
+            self.refresh_token_repo
+                .revoke_all_for_user(target_user_id)
+                .await
+                .map_err(|e| AuthError::Internal(e.to_string()))?;
+        }
+
+        let updated = self
+            .user_repo
+            .find_by_id(target_user_id)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?
+            .ok_or(AuthError::UserNotFound)?;
+
+        Ok(updated)
+    }
+
+    /// Resets a user's password (admin only).
+    pub async fn reset_user_password(
+        &self,
+        target_user_id: Uuid,
+        new_password: &str,
+    ) -> Result<bool, AuthError> {
+        if new_password.len() < 8 {
+            return Err(AuthError::PasswordValidation(
+                "Password must be at least 8 characters".to_string(),
+            ));
+        }
+
+        let mut user = self
+            .user_repo
+            .find_by_id(target_user_id)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?
+            .ok_or(AuthError::UserNotFound)?;
+
+        if user.role == Role::Service {
+            return Err(AuthError::ServiceRoleReadonly);
+        }
+
+        let new_hash = hash_password(new_password)?;
+        user.password_hash = new_hash;
+        user.tokens_invalid_before = Some(Utc::now());
+
+        self.user_repo
+            .update(&user)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?;
+
+        let revoked = self
+            .refresh_token_repo
+            .revoke_all_for_user(target_user_id)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))?;
+
+        Ok(revoked > 0)
+    }
+
     /// Changes a user's password.
     pub async fn change_password(
         &self,

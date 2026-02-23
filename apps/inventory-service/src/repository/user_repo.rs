@@ -58,6 +58,9 @@ pub trait UserRepository: Send + Sync {
 
     /// Updates last login timestamp.
     async fn update_last_login(&self, user_id: Uuid) -> Result<(), RepositoryError>;
+
+    /// Counts active admin users.
+    async fn count_active_admins(&self) -> Result<u64, RepositoryError>;
 }
 
 /// User repository implementation.
@@ -225,5 +228,14 @@ impl UserRepository for UserRepositoryImpl {
             .await?;
 
         Ok(())
+    }
+
+    async fn count_active_admins(&self) -> Result<u64, RepositoryError> {
+        let count = users::Entity::find()
+            .filter(users::Column::Role.eq(Role::Admin.to_string()))
+            .filter(users::Column::IsActive.eq(true))
+            .count(&self.db)
+            .await?;
+        Ok(count)
     }
 }

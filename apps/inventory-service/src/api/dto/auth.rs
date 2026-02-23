@@ -105,6 +105,43 @@ pub struct CreateUserResponse {
     pub created_at: DateTime<Utc>,
 }
 
+/// Request body for PUT /v1/admin/users/{id}
+#[derive(Debug, Clone, Deserialize, Validate)]
+pub struct UpdateUserRequest {
+    /// Role (ADMIN / OPERATOR / VIEWER). SERVICE is not allowed via API.
+    #[validate(length(min = 1))]
+    pub role: Option<String>,
+
+    /// Active flag
+    pub is_active: Option<bool>,
+}
+
+/// Response for PUT /v1/admin/users/{id}
+#[derive(Debug, Clone, Serialize)]
+pub struct UpdateUserResponse {
+    pub id: Uuid,
+    pub username: String,
+    pub role: String,
+    pub is_active: bool,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Request body for PUT /v1/admin/users/{id}/password
+#[derive(Debug, Clone, Deserialize, Validate)]
+pub struct ResetUserPasswordRequest {
+    /// New password (min 8 chars)
+    #[validate(length(min = 8, max = 128))]
+    pub new_password: String,
+}
+
+/// Response for PUT /v1/admin/users/{id}/password
+#[derive(Debug, Clone, Serialize)]
+pub struct ResetUserPasswordResponse {
+    pub message: String,
+    pub user_id: Uuid,
+    pub sessions_invalidated: bool,
+}
+
 /// Request body for PUT /v1/admin/users/me/password
 #[derive(Debug, Clone, Deserialize, Validate)]
 pub struct ChangePasswordRequest {
@@ -188,6 +225,14 @@ pub fn parse_create_role(role: &str) -> Result<Role, String> {
     let parsed = role.parse::<Role>()?;
     if parsed == Role::Service {
         return Err("SERVICE role cannot be created via API".to_string());
+    }
+    Ok(parsed)
+}
+
+pub fn parse_mutable_role(role: &str) -> Result<Role, String> {
+    let parsed = role.parse::<Role>()?;
+    if parsed == Role::Service {
+        return Err("SERVICE role cannot be set via API".to_string());
     }
     Ok(parsed)
 }

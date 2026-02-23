@@ -11,8 +11,9 @@ pub use response::{CompensateResponse, DecreaseResponse, ErrorResponse, Inventor
 // Auth API DTOs
 pub use auth::{
     ChangePasswordRequest, ChangePasswordResponse, CreateUserRequest, CreateUserResponse,
-    LoginRequest, LoginResponse, RefreshRequest, RefreshResponse, UserListItem, UserListQuery,
-    UserListResponse, UserPagination, UserProfileResponse, parse_create_role,
+    LoginRequest, LoginResponse, RefreshRequest, RefreshResponse, ResetUserPasswordRequest,
+    ResetUserPasswordResponse, UpdateUserRequest, UpdateUserResponse, UserListItem, UserListQuery,
+    UserListResponse, UserPagination, UserProfileResponse, parse_create_role, parse_mutable_role,
 };
 
 // Admin API DTOs

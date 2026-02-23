@@ -58,6 +58,18 @@ pub enum ApiError {
     /// 422 Unprocessable Entity - Username already exists
     DuplicateUsername { username: String },
 
+    /// 422 Unprocessable Entity - Cannot change your own role
+    SelfRoleChange,
+
+    /// 422 Unprocessable Entity - Cannot deactivate yourself
+    SelfDeactivation,
+
+    /// 422 Unprocessable Entity - Cannot deactivate last admin
+    LastAdminDeactivation,
+
+    /// 422 Unprocessable Entity - SERVICE role is read-only
+    ServiceRoleReadonly,
+
     /// 429 Too Many Requests - Rate limit exceeded
     RateLimitExceeded { retry_after_secs: u64 },
 
@@ -83,6 +95,10 @@ impl ApiError {
             Self::TargetOperationNotFound(_) => "TARGET_OPERATION_NOT_FOUND",
             Self::InvalidOperationType { .. } => "INVALID_OPERATION_TYPE",
             Self::DuplicateUsername { .. } => "DUPLICATE_USERNAME",
+            Self::SelfRoleChange => "SELF_ROLE_CHANGE",
+            Self::SelfDeactivation => "SELF_DEACTIVATION",
+            Self::LastAdminDeactivation => "LAST_ADMIN_DEACTIVATION",
+            Self::ServiceRoleReadonly => "SERVICE_ROLE_READONLY",
             Self::RateLimitExceeded { .. } => "RATE_LIMIT_EXCEEDED",
             Self::InternalError(_) => "INTERNAL_ERROR",
         }
@@ -101,7 +117,11 @@ impl ApiError {
             | Self::QuantityOverflow { .. }
             | Self::TargetOperationNotFound(_)
             | Self::InvalidOperationType { .. }
-            | Self::DuplicateUsername { .. } => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::DuplicateUsername { .. }
+            | Self::SelfRoleChange
+            | Self::SelfDeactivation
+            | Self::LastAdminDeactivation
+            | Self::ServiceRoleReadonly => StatusCode::UNPROCESSABLE_ENTITY,
             Self::RateLimitExceeded { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::InternalError(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -143,6 +163,10 @@ impl IntoResponse for ApiError {
                 format!("Invalid operation type: expected {}, got {}", expected, actual)
             }
             Self::DuplicateUsername { .. } => "Username is already in use".to_string(),
+            Self::SelfRoleChange => "Cannot change your own role".to_string(),
+            Self::SelfDeactivation => "Cannot deactivate yourself".to_string(),
+            Self::LastAdminDeactivation => "Cannot remove the last active admin".to_string(),
+            Self::ServiceRoleReadonly => "SERVICE role users are read-only".to_string(),
             Self::RateLimitExceeded { retry_after_secs } => {
                 format!("Rate limit exceeded. Try again in {} seconds", retry_after_secs)
             }
@@ -206,6 +230,10 @@ impl From<AuthError> for ApiError {
             AuthError::PasswordValidation(msg) => Self::ValidationError(msg),
             AuthError::CurrentPasswordInvalid => Self::CurrentPasswordInvalid,
             AuthError::DuplicateUsername(username) => Self::DuplicateUsername { username },
+            AuthError::ServiceRoleReadonly => Self::ServiceRoleReadonly,
+            AuthError::SelfRoleChange => Self::SelfRoleChange,
+            AuthError::SelfDeactivation => Self::SelfDeactivation,
+            AuthError::LastAdminDeactivation => Self::LastAdminDeactivation,
             AuthError::Internal(msg) => Self::InternalError(msg),
         }
     }

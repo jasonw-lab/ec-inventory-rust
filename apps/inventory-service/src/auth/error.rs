@@ -49,6 +49,22 @@ pub enum AuthError {
     #[error("Duplicate username: {0}")]
     DuplicateUsername(String),
 
+    /// Cannot edit SERVICE role users
+    #[error("SERVICE role is read-only")]
+    ServiceRoleReadonly,
+
+    /// Cannot change your own role
+    #[error("Cannot change your own role")]
+    SelfRoleChange,
+
+    /// Cannot deactivate yourself
+    #[error("Cannot deactivate yourself")]
+    SelfDeactivation,
+
+    /// Cannot remove the last active admin
+    #[error("Cannot remove last active admin")]
+    LastAdminDeactivation,
+
     /// Internal error
     #[error("Internal authentication error: {0}")]
     Internal(String),

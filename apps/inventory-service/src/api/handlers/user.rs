@@ -1,16 +1,18 @@
 //! User profile handlers.
 
 use axum::{
-    extract::{Query, State},
+    extract::{Path, Query, State},
     http::StatusCode,
     Json,
 };
 use validator::Validate;
+use uuid::Uuid;
 
 use crate::api::dto::{
     ChangePasswordRequest, ChangePasswordResponse, CreateUserRequest, CreateUserResponse,
+    ResetUserPasswordRequest, ResetUserPasswordResponse, UpdateUserRequest, UpdateUserResponse,
     UserListItem, UserListQuery, UserListResponse, UserPagination, UserProfileResponse,
-    parse_create_role,
+    parse_create_role, parse_mutable_role,
 };
 use crate::api::error::ApiError;
 use crate::api::routes::AppState;
@@ -164,6 +166,73 @@ pub async fn handle_create_user(
             role: user.role.to_string(),
             is_active: user.is_active,
             created_at: user.created_at,
+        }),
+    ))
+}
+
+/// PUT /v1/admin/users/{id}
+/// Updates a user (admin only).
+pub async fn handle_update_user(
+    State(state): State<AppState>,
+    claims: AuthClaims,
+    Path(user_id): Path<Uuid>,
+    Json(req): Json<UpdateUserRequest>,
+) -> Result<Json<UpdateUserResponse>, ApiError> {
+    if claims.role != Role::Admin {
+        return Err(ApiError::Forbidden("Admin access required".to_string()));
+    }
+
+    req.validate()
+        .map_err(|e| ApiError::ValidationError(e.to_string()))?;
+
+    let role = match req.role.as_deref() {
+        None => None,
+        Some(s) if s.is_empty() => None,
+        Some(s) => Some(parse_mutable_role(s).map_err(ApiError::ValidationError)?),
+    };
+
+    let updated = state
+        .auth_service
+        .update_user(claims.sub, user_id, role, req.is_active)
+        .await
+        .map_err(ApiError::from)?;
+
+    Ok(Json(UpdateUserResponse {
+        id: updated.id,
+        username: updated.username,
+        role: updated.role.to_string(),
+        is_active: updated.is_active,
+        updated_at: updated.updated_at,
+    }))
+}
+
+/// PUT /v1/admin/users/{id}/password
+/// Resets a user's password (admin only).
+pub async fn handle_reset_user_password(
+    State(state): State<AppState>,
+    claims: AuthClaims,
+    Path(user_id): Path<Uuid>,
+    Json(req): Json<ResetUserPasswordRequest>,
+) -> Result<(StatusCode, Json<ResetUserPasswordResponse>), ApiError> {
+    if claims.role != Role::Admin {
+        return Err(ApiError::Forbidden("Admin access required".to_string()));
+    }
+
+    req.validate()
+        .map_err(|e| ApiError::ValidationError(e.to_string()))?;
+
+    let sessions_invalidated = state
+        .auth_service
+        .reset_user_password(user_id, &req.new_password)
+        .await
+        .map_err(ApiError::from)?;
+
+    Ok((
+        StatusCode::OK,
+        Json(ResetUserPasswordResponse {
+            message: "Password reset successfully".to_string(),
+            user_id,
+            sessions_invalidated,
         }),
     ))
 }
