@@ -58,7 +58,11 @@ cargo build --release
 ## テスト
 
 ```bash
-cargo test
+# ユニットテストのみ（サーバー起動不要）
+cargo test --lib
+
+# 参考: `cargo test` は integration tests（apps/inventory-service/tests のE2E）も実行するため、
+# Inventory Service が起動していないと Connection refused で失敗します。
 ```
 
 ### E2Eテスト（HTTPで実APIを叩く）

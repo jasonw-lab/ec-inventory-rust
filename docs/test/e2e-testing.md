@@ -35,6 +35,10 @@ apps/inventory-service/tests/
 2. データベースにテストデータが存在すること
 3. JWT鍵（RS256）が存在すること（`./keys/private.pem` / `./keys/public.pem`）
 
+> **注意:** `apps/inventory-service/tests` は「起動中のサービスにHTTPでアクセスするE2Eテスト」です。  
+> Inventory Service が起動していない状態で `cargo test` を実行すると、`Connection refused` で失敗します。  
+> サーバー起動不要の確認は `cargo test --lib` を使用してください。
+
 ```sh
 # JWT鍵生成（初回のみ）
 cd apps/inventory-service
