@@ -14,6 +14,8 @@ pub enum Role {
     Operator,
     /// Viewer with read-only access
     Viewer,
+    /// Service account (read-only / managed outside of admin APIs)
+    Service,
 }
 
 impl Role {
@@ -23,6 +25,7 @@ impl Role {
             Self::Admin => "ADMIN",
             Self::Operator => "OPERATOR",
             Self::Viewer => "VIEWER",
+            Self::Service => "SERVICE",
         }
     }
 }
@@ -41,6 +44,7 @@ impl std::str::FromStr for Role {
             "ADMIN" => Ok(Self::Admin),
             "OPERATOR" => Ok(Self::Operator),
             "VIEWER" => Ok(Self::Viewer),
+            "SERVICE" => Ok(Self::Service),
             _ => Err(format!("Unknown role: {}", s)),
         }
     }

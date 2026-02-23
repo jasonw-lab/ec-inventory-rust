@@ -42,15 +42,19 @@ impl RefreshTokenRepositoryImpl {
         Self { db }
     }
 
-    fn model_to_domain(model: refresh_tokens::Model) -> RefreshToken {
-        RefreshToken {
+    fn model_to_domain(model: refresh_tokens::Model) -> Result<RefreshToken, RepositoryError> {
+        let user_id = Uuid::parse_str(&model.user_id).map_err(|e| {
+            RepositoryError::DataIntegrity(format!("invalid refresh_tokens.user_id UUID: {e}"))
+        })?;
+
+        Ok(RefreshToken {
             token_hash: model.token_hash,
-            user_id: model.user_id,
+            user_id,
             expires_at: Utc.from_utc_datetime(&model.expires_at),
             created_at: Utc.from_utc_datetime(&model.created_at),
             is_revoked: model.is_revoked,
             revoked_at: model.revoked_at.map(|dt| Utc.from_utc_datetime(&dt)),
-        }
+        })
     }
 }
 
@@ -61,13 +65,16 @@ impl RefreshTokenRepository for RefreshTokenRepositoryImpl {
             .one(&self.db)
             .await?;
 
-        Ok(model.map(Self::model_to_domain))
+        match model {
+            Some(m) => Ok(Some(Self::model_to_domain(m)?)),
+            None => Ok(None),
+        }
     }
 
     async fn create(&self, token: &RefreshToken) -> Result<(), RepositoryError> {
         let active_model = refresh_tokens::ActiveModel {
             token_hash: Set(token.token_hash.clone()),
-            user_id: Set(token.user_id),
+            user_id: Set(token.user_id.to_string()),
             expires_at: Set(token.expires_at.naive_utc()),
             created_at: Set(token.created_at.naive_utc()),
             is_revoked: Set(token.is_revoked),
@@ -109,7 +116,7 @@ impl RefreshTokenRepository for RefreshTokenRepositoryImpl {
                 refresh_tokens::Column::RevokedAt,
                 sea_orm::sea_query::Expr::value(now),
             )
-            .filter(refresh_tokens::Column::UserId.eq(user_id))
+            .filter(refresh_tokens::Column::UserId.eq(user_id.to_string()))
             .filter(refresh_tokens::Column::IsRevoked.eq(false))
             .exec(&self.db)
             .await?;

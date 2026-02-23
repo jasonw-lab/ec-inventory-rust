@@ -30,4 +30,4 @@ pub use traits::{
     HourlyStats, IdempotencyFilter, IdempotencyRepository, InventoryFilter, InventoryRepository,
     InventorySort, LedgerFilter, LedgerRepository, StockStatusFilter,
 };
-pub use user_repo::{UserRepository, UserRepositoryImpl};
+pub use user_repo::{UserListQuery, UserListResult, UserRepository, UserRepositoryImpl};

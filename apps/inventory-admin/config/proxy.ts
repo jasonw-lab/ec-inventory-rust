@@ -17,6 +17,16 @@ const AZURE_API_URL = process.env.AZURE_API_URL || 'https://proapi.azurewebsites
 export default {
   // Local development proxy
   dev: {
+    // Authentication APIs -> local inventory-service
+    '/auth/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+    },
+    // Admin user management APIs -> local inventory-service
+    '/v1/admin/users': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+    },
     // Inventory management APIs -> local inventory-service
     // /api/admin/* -> localhost:8090/admin/*
     '/api/admin/': {
@@ -33,6 +43,14 @@ export default {
     },
   },
   test: {
+    '/auth/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+    },
+    '/v1/admin/users': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+    },
     '/api/admin/': {
       target: INVENTORY_API_URL,
       changeOrigin: true,
@@ -45,6 +63,14 @@ export default {
     },
   },
   pre: {
+    '/auth/': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+    },
+    '/v1/admin/users': {
+      target: INVENTORY_API_URL,
+      changeOrigin: true,
+    },
     '/api/admin/': {
       target: INVENTORY_API_URL,
       changeOrigin: true,

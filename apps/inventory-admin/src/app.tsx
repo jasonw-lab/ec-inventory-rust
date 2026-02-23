@@ -11,9 +11,8 @@ import {
   Question,
   SelectLang,
 } from '@/components';
-import { currentUser as queryCurrentUser } from '@/services/ant-design-pro/api';
+import { getCurrentUser, TokenManager, refreshToken } from '@/services/auth';
 import defaultSettings from '../config/defaultSettings';
-import { errorConfig } from './requestErrorConfig';
 import '@ant-design/v5-patch-for-react-19';
 
 const isDev = process.env.NODE_ENV === 'development' || process.env.CI;
@@ -24,22 +23,27 @@ const loginPath = '/user/login';
  * */
 export async function getInitialState(): Promise<{
   settings?: Partial<LayoutSettings>;
-  currentUser?: API.CurrentUser;
+  currentUser?: AuthAPI.CurrentUser;
   loading?: boolean;
-  fetchUserInfo?: () => Promise<API.CurrentUser | undefined>;
+  fetchUserInfo?: () => Promise<AuthAPI.CurrentUser | undefined>;
 }> {
   const fetchUserInfo = async () => {
     try {
-      const msg = await queryCurrentUser({
+      if (!TokenManager.hasTokens()) {
+        return undefined;
+      }
+      const userInfo = await getCurrentUser({
         skipErrorHandler: true,
       });
-      return msg.data;
+      return userInfo;
     } catch (_error) {
+      TokenManager.clearTokens();
       history.push(loginPath);
+      return undefined;
     }
-    return undefined;
   };
-  // 如果不是登录页面，执行
+
+  // ログインページ以外では認証チェック
   const { location } = history;
   if (
     ![loginPath, '/user/register', '/user/register-result'].includes(
@@ -70,19 +74,16 @@ export const layout: RunTimeLayoutConfig = ({
       <SelectLang key="SelectLang" />,
     ],
     avatarProps: {
-      src: initialState?.currentUser?.avatar,
+      src: undefined,
       title: <AvatarName />,
       render: (_, avatarChildren) => {
         return <AvatarDropdown>{avatarChildren}</AvatarDropdown>;
       },
     },
-    waterMarkProps: {
-      content: initialState?.currentUser?.name,
-    },
     footerRender: () => <Footer />,
     onPageChange: () => {
       const { location } = history;
-      // 如果没有登录，重定向到 login
+      // 未ログインの場合はログインページにリダイレクト
       if (!initialState?.currentUser && location.pathname !== loginPath) {
         history.push(loginPath);
       }
@@ -116,11 +117,7 @@ export const layout: RunTimeLayoutConfig = ({
         ]
       : [],
     menuHeaderRender: undefined,
-    // 自定义 403 页面
-    // unAccessible: <div>unAccessible</div>,
-    // 增加一个 loading 的状态
     childrenRender: (children) => {
-      // if (initialState?.loading) return <PageLoading />;
       return (
         <>
           {children}
@@ -150,8 +147,40 @@ export const layout: RunTimeLayoutConfig = ({
  * @doc https://umijs.org/docs/max/request#配置
  */
 export const request: RequestConfig = {
-  // Development: use proxy (baseURL empty, requests go through dev server proxy)
-  // Production: direct API calls (set baseURL via build-time config if needed)
-  baseURL: isDev ? '' : 'https://proapi.azurewebsites.net',
-  ...errorConfig,
+  baseURL: isDev ? '' : '',
+  requestInterceptors: [
+    (config) => {
+      const accessToken = TokenManager.getAccessToken();
+      if (accessToken && !config.url?.includes('/auth/login')) {
+        config.headers = {
+          ...config.headers,
+          Authorization: `Bearer ${accessToken}`,
+        };
+      }
+      return config;
+    },
+  ],
+  responseInterceptors: [
+    async (response) => {
+      if (response.status === 401) {
+        const currentPath = window.location.pathname;
+        if (currentPath !== loginPath) {
+          try {
+            const result = await refreshToken();
+            TokenManager.setAccessToken(result.access_token);
+            window.location.reload();
+          } catch {
+            TokenManager.clearTokens();
+            history.push(loginPath);
+          }
+        }
+      }
+      return response;
+    },
+  ],
+  errorConfig: {
+    errorHandler: (error: unknown) => {
+      throw error;
+    },
+  },
 };

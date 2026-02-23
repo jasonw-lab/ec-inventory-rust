@@ -2,10 +2,16 @@
  * @see https://umijs.org/docs/max/access#access
  * */
 export default function access(
-  initialState: { currentUser?: API.CurrentUser } | undefined,
+  initialState: { currentUser?: AuthAPI.CurrentUser } | undefined,
 ) {
   const { currentUser } = initialState ?? {};
   return {
-    canAdmin: currentUser && currentUser.access === 'admin',
+    // ADMINロールのみアクセス可能
+    canAdmin: currentUser?.role === 'ADMIN',
+    // ADMIN/OPERATORロールがアクセス可能
+    canOperator:
+      currentUser?.role === 'ADMIN' || currentUser?.role === 'OPERATOR',
+    // 認証済みユーザー全員がアクセス可能
+    canView: !!currentUser,
   };
 }

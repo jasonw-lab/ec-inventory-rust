@@ -5,7 +5,7 @@ use jsonwebtoken::{decode, encode, Algorithm, DecodingKey, EncodingKey, Header, 
 use std::sync::Arc;
 
 use crate::config::JwtSettings;
-use crate::domain::{AuthClaims, TokenType};
+use crate::domain::{AuthClaims, TokenType, JWT_AUDIENCE, JWT_ISSUER};
 use crate::infrastructure::RedisPool;
 
 use super::error::AuthError;
@@ -55,6 +55,8 @@ impl LocalRs256Provider {
     fn create_validation(&self) -> Validation {
         let mut validation = Validation::new(Algorithm::RS256);
         validation.validate_exp = true;
+        validation.set_issuer(&[JWT_ISSUER]);
+        validation.set_audience(&[JWT_AUDIENCE]);
         validation
     }
 }

@@ -6,6 +6,8 @@ use axum::{
     Json,
 };
 
+use serde_json::json;
+
 use crate::auth::AuthError;
 use crate::service::ServiceError;
 
@@ -53,6 +55,21 @@ pub enum ApiError {
     /// 422 Unprocessable Entity - Invalid operation type
     InvalidOperationType { expected: String, actual: String },
 
+    /// 422 Unprocessable Entity - Username already exists
+    DuplicateUsername { username: String },
+
+    /// 422 Unprocessable Entity - Cannot change your own role
+    SelfRoleChange,
+
+    /// 422 Unprocessable Entity - Cannot deactivate yourself
+    SelfDeactivation,
+
+    /// 422 Unprocessable Entity - Cannot deactivate last admin
+    LastAdminDeactivation,
+
+    /// 422 Unprocessable Entity - SERVICE role is read-only
+    ServiceRoleReadonly,
+
     /// 429 Too Many Requests - Rate limit exceeded
     RateLimitExceeded { retry_after_secs: u64 },
 
@@ -77,6 +94,11 @@ impl ApiError {
             Self::QuantityOverflow { .. } => "QUANTITY_OVERFLOW",
             Self::TargetOperationNotFound(_) => "TARGET_OPERATION_NOT_FOUND",
             Self::InvalidOperationType { .. } => "INVALID_OPERATION_TYPE",
+            Self::DuplicateUsername { .. } => "DUPLICATE_USERNAME",
+            Self::SelfRoleChange => "SELF_ROLE_CHANGE",
+            Self::SelfDeactivation => "SELF_DEACTIVATION",
+            Self::LastAdminDeactivation => "LAST_ADMIN_DEACTIVATION",
+            Self::ServiceRoleReadonly => "SERVICE_ROLE_READONLY",
             Self::RateLimitExceeded { .. } => "RATE_LIMIT_EXCEEDED",
             Self::InternalError(_) => "INTERNAL_ERROR",
         }
@@ -94,7 +116,12 @@ impl ApiError {
             | Self::ExcessiveCompensation { .. }
             | Self::QuantityOverflow { .. }
             | Self::TargetOperationNotFound(_)
-            | Self::InvalidOperationType { .. } => StatusCode::UNPROCESSABLE_ENTITY,
+            | Self::InvalidOperationType { .. }
+            | Self::DuplicateUsername { .. }
+            | Self::SelfRoleChange
+            | Self::SelfDeactivation
+            | Self::LastAdminDeactivation
+            | Self::ServiceRoleReadonly => StatusCode::UNPROCESSABLE_ENTITY,
             Self::RateLimitExceeded { .. } => StatusCode::TOO_MANY_REQUESTS,
             Self::InternalError(_) => StatusCode::INTERNAL_SERVER_ERROR,
         }
@@ -135,13 +162,23 @@ impl IntoResponse for ApiError {
             Self::InvalidOperationType { expected, actual } => {
                 format!("Invalid operation type: expected {}, got {}", expected, actual)
             }
+            Self::DuplicateUsername { .. } => "Username is already in use".to_string(),
+            Self::SelfRoleChange => "Cannot change your own role".to_string(),
+            Self::SelfDeactivation => "Cannot deactivate yourself".to_string(),
+            Self::LastAdminDeactivation => "Cannot remove the last active admin".to_string(),
+            Self::ServiceRoleReadonly => "SERVICE role users are read-only".to_string(),
             Self::RateLimitExceeded { retry_after_secs } => {
                 format!("Rate limit exceeded. Try again in {} seconds", retry_after_secs)
             }
             Self::InternalError(msg) => msg.clone(),
         };
 
-        let body = ErrorResponse::new(code, message);
+        let body = match self {
+            Self::DuplicateUsername { username } => {
+                ErrorResponse::new(code, message).with_details(json!({ "username": username }))
+            }
+            other => ErrorResponse::new(other.code(), message),
+        };
         (status, Json(body)).into_response()
     }
 }
@@ -192,6 +229,11 @@ impl From<AuthError> for ApiError {
             AuthError::InsufficientPermissions(msg) => Self::Forbidden(msg),
             AuthError::PasswordValidation(msg) => Self::ValidationError(msg),
             AuthError::CurrentPasswordInvalid => Self::CurrentPasswordInvalid,
+            AuthError::DuplicateUsername(username) => Self::DuplicateUsername { username },
+            AuthError::ServiceRoleReadonly => Self::ServiceRoleReadonly,
+            AuthError::SelfRoleChange => Self::SelfRoleChange,
+            AuthError::SelfDeactivation => Self::SelfDeactivation,
+            AuthError::LastAdminDeactivation => Self::LastAdminDeactivation,
             AuthError::Internal(msg) => Self::InternalError(msg),
         }
     }

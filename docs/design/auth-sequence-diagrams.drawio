@@ -1,0 +1,674 @@
+<mxfile host="draw.io" modified="2026-02-22T00:00:00.000Z" agent="draw.io" type="device">
+  <diagram id="login-flow" name="1. ログインフロー">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Title -->
+        <mxCell id="title" value="1. ログインフロー（POST /auth/login）" style="text;html=1;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="400" y="20" width="500" height="40" as="geometry" />
+        </mxCell>
+        <!-- Actor: User -->
+        <mxCell id="user-actor" value="ユーザー" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="80" y="80" width="100" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: LoginPage -->
+        <mxCell id="login-page" value="LoginPage&#xa;(React)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="260" y="80" width="120" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthHandler -->
+        <mxCell id="auth-handler" value="AuthHandler&#xa;(handlers/auth.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="470" y="80" width="130" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthService -->
+        <mxCell id="auth-service" value="AuthService&#xa;(service/auth_service.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="680" y="80" width="140" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: RateLimiter -->
+        <mxCell id="rate-limiter" value="RateLimiter&#xa;(auth/rate_limiter.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="890" y="80" width="130" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: UserRepository -->
+        <mxCell id="user-repo" value="UserRepository&#xa;(repository)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="80" width="120" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: LocalRs256Provider -->
+        <mxCell id="rs256-provider" value="LocalRs256Provider&#xa;(auth/rs256_provider.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1280" y="80" width="150" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: RefreshTokenRepo -->
+        <mxCell id="refresh-repo" value="RefreshToken&#xa;Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1490" y="80" width="120" height="900" as="geometry" />
+        </mxCell>
+        <!-- ======= MESSAGES ======= -->
+        <!-- 1. User enters credentials -->
+        <mxCell id="m1" value="ユーザー名/パスワード入力" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="user-actor" target="login-page">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="200" y="160" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 2. LoginPage sends POST /auth/login -->
+        <mxCell id="m2" value="POST /auth/login&#xa;{username, password}" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="login-page" target="auth-handler">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="400" y="200" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 3. AuthHandler calls AuthService.login() -->
+        <mxCell id="m3" value="login(username, password)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-handler" target="auth-service">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="600" y="240" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 4. AuthService checks rate limit -->
+        <mxCell id="m4" value="check_rate_limit(username)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-service" target="rate-limiter">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="820" y="280" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 4r. Rate limit OK -->
+        <mxCell id="m4r" value="OK / 制限内" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="rate-limiter" target="auth-service">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="820" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 5. AuthService finds user -->
+        <mxCell id="m5" value="find_by_username(username)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-service" target="user-repo">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="900" y="350" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 5r. User found -->
+        <mxCell id="m5r" value="User (id, password_hash, role)" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="user-repo" target="auth-service">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="900" y="385" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: password verify -->
+        <mxCell id="note1" value="verify_password()&#xa;Argon2id でハッシュ照合" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="830" y="410" width="180" height="45" as="geometry" />
+        </mxCell>
+        <!-- 6. Self call: verify password -->
+        <mxCell id="m6" value="verify_password(password, hash)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="750" y="420" as="sourcePoint" />
+            <mxPoint x="750" y="450" as="targetPoint" />
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="810" y="420" />
+              <mxPoint x="810" y="450" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 7. update_last_login -->
+        <mxCell id="m7" value="update_last_login(user_id)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-service" target="user-repo">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="900" y="490" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 8. Generate access token -->
+        <mxCell id="m8" value="generate_access_token(claims)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-service" target="rs256-provider">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1000" y="540" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: RS256 -->
+        <mxCell id="note2" value="RS256 秘密鍵で署名&#xa;kid: inventory-service-key-001" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="1390" y="530" width="200" height="45" as="geometry" />
+        </mxCell>
+        <!-- 8r. Access token -->
+        <mxCell id="m8r" value="access_token (JWT)" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="rs256-provider" target="auth-service">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1000" y="575" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 9. Generate refresh token -->
+        <mxCell id="m9" value="generate_refresh_token(claims)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-service" target="rs256-provider">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1000" y="610" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 9r. Refresh token -->
+        <mxCell id="m9r" value="refresh_token (JWT)" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="rs256-provider" target="auth-service">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1000" y="645" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 10. Store refresh token -->
+        <mxCell id="m10" value="store(user_id, token_hash)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-service" target="refresh-repo">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1100" y="680" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 10r. Stored -->
+        <mxCell id="m10r" value="OK" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="refresh-repo" target="auth-service">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="1100" y="715" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 11. Return TokenPair to handler -->
+        <mxCell id="m11" value="TokenPair {access_token, refresh_token, expires_in}" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="auth-service" target="auth-handler">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="600" y="760" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 12. Return LoginResponse to frontend -->
+        <mxCell id="m12" value="200 OK&#xa;{access_token, refresh_token, token_type, expires_in}" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontStyle=1;fontColor=#009900;" edge="1" parent="1" source="auth-handler" target="login-page">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="400" y="810" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: localStorage -->
+        <mxCell id="note3" value="localStorage に&#xa;access_token / refresh_token を保存" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="140" y="850" width="220" height="45" as="geometry" />
+        </mxCell>
+        <!-- 13. Show dashboard -->
+        <mxCell id="m13" value="ログイン成功 → ダッシュボードへ遷移" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="login-page" target="user-actor">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="200" y="910" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Legend -->
+        <mxCell id="legend" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#666666;fontColor=#333333;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="25" height="10" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="api-request-flow" name="2. 認証付きAPIリクエスト">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Title -->
+        <mxCell id="title2" value="2. 認証付きAPIリクエスト（例: GET /v1/admin/inventory）" style="text;html=1;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="350" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+        <!-- Actor: User -->
+        <mxCell id="u2" value="ユーザー" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="100" height="850" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AdminPage -->
+        <mxCell id="admin-page" value="AdminPage&#xa;(React / ProTable)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="240" y="80" width="130" height="850" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthMiddleware (FromRequestParts) -->
+        <mxCell id="auth-mw" value="AuthMiddleware&#xa;(middleware.rs)&#xa;FromRequestParts" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=50;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="450" y="80" width="140" height="850" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: LocalRs256Provider -->
+        <mxCell id="rs256-2" value="LocalRs256Provider&#xa;(AuthProvider)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="670" y="80" width="140" height="850" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: Redis -->
+        <mxCell id="redis-2" value="Redis&#xa;(Blacklist)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="880" y="80" width="100" height="850" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: Handler (Admin/Inventory) -->
+        <mxCell id="handler-2" value="Handler&#xa;(handlers/admin.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="80" width="130" height="850" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: InventoryService -->
+        <mxCell id="inv-svc" value="InventoryService&#xa;(service)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="80" width="130" height="850" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: MySQL -->
+        <mxCell id="mysql-2" value="MySQL&#xa;(SeaORM)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1460" y="80" width="100" height="850" as="geometry" />
+        </mxCell>
+        <!-- ======= MESSAGES ======= -->
+        <!-- 1. User clicks page -->
+        <mxCell id="a1" value="管理画面 操作&#xa;(一覧表示など)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="u2" target="admin-page">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="180" y="160" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 2. AdminPage sends API request -->
+        <mxCell id="a2" value="GET /v1/admin/inventory&#xa;Authorization: Bearer &lt;access_token&gt;" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="admin-page" target="auth-mw">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="380" y="210" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: request interceptor -->
+        <mxCell id="note-a1" value="request interceptor が&#xa;localStorage から access_token を&#xa;Authorization ヘッダーに付与" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="140" y="230" width="210" height="55" as="geometry" />
+        </mxCell>
+        <!-- 3. Middleware extracts Bearer token -->
+        <mxCell id="a3" value="validate_access_token(token)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-mw" target="rs256-2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="600" y="310" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: RS256 verify -->
+        <mxCell id="note-a2" value="RS256 公開鍵で&#xa;JWT署名検証 + exp/iss チェック" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="810" y="290" width="200" height="45" as="geometry" />
+        </mxCell>
+        <!-- 3r. Claims -->
+        <mxCell id="a3r" value="AuthClaims {sub, role, jti, ...}" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="rs256-2" target="auth-mw">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="600" y="350" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 4. Check blacklist -->
+        <mxCell id="a4" value="is_blacklisted(jti)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-mw" target="redis-2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="700" y="390" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 4r. Not blacklisted -->
+        <mxCell id="a4r" value="false (有効)" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="redis-2" target="auth-mw">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="700" y="425" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: role check -->
+        <mxCell id="note-a3" value="AuthClaims を Extension に挿入&#xa;→ Handler が claims.role で認可判定" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="350" y="450" width="240" height="45" as="geometry" />
+        </mxCell>
+        <!-- 5. Pass to handler with claims -->
+        <mxCell id="a5" value="AuthClaims を Extension に注入 → ルーティング" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="auth-mw" target="handler-2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="800" y="510" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 6. Handler calls service -->
+        <mxCell id="a6" value="list_inventory(params)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="handler-2" target="inv-svc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1200" y="560" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 7. Service queries DB -->
+        <mxCell id="a7" value="SELECT * FROM inventories ..." style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="inv-svc" target="mysql-2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1400" y="610" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 7r. Result -->
+        <mxCell id="a7r" value="ResultSet" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="mysql-2" target="inv-svc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1400" y="650" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 8r. Return to handler -->
+        <mxCell id="a8r" value="Vec&lt;Inventory&gt;" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="inv-svc" target="handler-2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1200" y="690" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 9r. JSON Response -->
+        <mxCell id="a9r" value="200 OK  JSON Response" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontStyle=1;fontColor=#009900;" edge="1" parent="1" source="handler-2" target="admin-page">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="700" y="740" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 10. Display data -->
+        <mxCell id="a10" value="データ表示" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="admin-page" target="u2">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="180" y="790" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Alt fragment: 401 Unauthorized -->
+        <mxCell id="alt-box" value="" style="shape=mxgraph.uml25.frame;whiteSpace=wrap;html=1;width=50;height=20;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fillColor=none;strokeColor=#CC0000;strokeWidth=2;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="220" y="830" width="900" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="alt-label" value="alt [JWT検証失敗 / ブラックリスト該当]" style="text;html=1;fontSize=11;fontStyle=3;align=left;verticalAlign=top;fillColor=none;strokeColor=none;fontColor=#CC0000;" vertex="1" parent="1">
+          <mxGeometry x="230" y="830" width="300" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="alt-msg" value="401 Unauthorized&#xa;{code: &quot;TOKEN_EXPIRED&quot; | &quot;TOKEN_REVOKED&quot;}" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#CC0000;" edge="1" parent="1" source="auth-mw" target="admin-page">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="380" y="870" /></Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="refresh-flow" name="3. トークンリフレッシュ">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Title -->
+        <mxCell id="title3" value="3. トークンリフレッシュ（POST /auth/refresh）" style="text;html=1;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="350" y="20" width="600" height="40" as="geometry" />
+        </mxCell>
+        <!-- Actor: User -->
+        <mxCell id="u3" value="ユーザー" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="100" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AdminPage -->
+        <mxCell id="page3" value="管理画面&#xa;(React)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="240" y="80" width="120" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: Request Interceptor -->
+        <mxCell id="interceptor3" value="Request&#xa;Interceptor&#xa;(app.tsx)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=50;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="440" y="80" width="120" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthHandler -->
+        <mxCell id="handler3" value="AuthHandler&#xa;(handlers/auth.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="640" y="80" width="130" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthService -->
+        <mxCell id="svc3" value="AuthService&#xa;(auth_service.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="850" y="80" width="130" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: LocalRs256Provider -->
+        <mxCell id="rs3" value="LocalRs256Provider" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#e1d5e7;strokeColor=#9673a6;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="80" width="130" height="900" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: RefreshTokenRepo -->
+        <mxCell id="rtr3" value="RefreshToken&#xa;Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="80" width="120" height="900" as="geometry" />
+        </mxCell>
+        <!-- ======= MESSAGES ======= -->
+        <!-- 1. User operates page -->
+        <mxCell id="r1" value="API操作中" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="u3" target="page3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="180" y="160" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 2. Interceptor detects 401 -->
+        <mxCell id="r2" value="APIリクエスト → 401 TOKEN_EXPIRED 受信" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontColor=#CC0000;" edge="1" parent="1" source="page3" target="interceptor3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="380" y="210" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: auto refresh -->
+        <mxCell id="note-r1" value="response interceptor が&#xa;401 TOKEN_EXPIRED を検知し&#xa;自動的にリフレッシュを実行" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="200" y="240" width="220" height="55" as="geometry" />
+        </mxCell>
+        <!-- 3. Interceptor sends refresh request -->
+        <mxCell id="r3" value="POST /auth/refresh&#xa;{refresh_token}" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="interceptor3" target="handler3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="560" y="320" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 4. Handler calls service.refresh() -->
+        <mxCell id="r4" value="refresh(refresh_token)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="handler3" target="svc3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="780" y="370" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 5. Validate refresh token -->
+        <mxCell id="r5" value="validate_refresh_token(token)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="svc3" target="rs3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1000" y="420" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 5r. Claims -->
+        <mxCell id="r5r" value="AuthClaims (token_type: Refresh)" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="rs3" target="svc3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1000" y="455" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 6. Find in DB -->
+        <mxCell id="r6" value="find_by_hash(token_hash)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="svc3" target="rtr3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1100" y="490" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 6r. Token record -->
+        <mxCell id="r6r" value="RefreshToken (revoked, revoked_at)" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="rtr3" target="svc3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1100" y="525" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: Grace Period -->
+        <mxCell id="note-r2" value="Grace Period (猶予30秒)&#xa;revoked=TRUE でも&#xa;revoked_at &gt; NOW()-30s なら許可&#xa;（並行リトライ対策）" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#E8F5E9;strokeColor=#4CAF50;fontSize=11;align=left;spacingLeft=5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="540" width="210" height="65" as="geometry" />
+        </mxCell>
+        <!-- 7. Revoke old token -->
+        <mxCell id="r7" value="revoke(old_token_id)&#xa;SET revoked=TRUE, revoked_at=NOW()" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="svc3" target="rtr3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1100" y="630" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 8. Generate new tokens -->
+        <mxCell id="r8" value="generate_access_token(new_claims)&#xa;generate_refresh_token(new_claims)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="svc3" target="rs3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1000" y="690" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 8r -->
+        <mxCell id="r8r" value="new access_token + refresh_token" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="rs3" target="svc3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1000" y="725" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 9. Store new refresh token -->
+        <mxCell id="r9" value="store(new_refresh_token_hash)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="svc3" target="rtr3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1100" y="760" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 10. Return tokens -->
+        <mxCell id="r10" value="TokenPair" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="svc3" target="handler3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="780" y="810" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 11. Return to interceptor -->
+        <mxCell id="r11" value="200 OK {access_token, refresh_token, expires_in}" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontStyle=1;fontColor=#009900;" edge="1" parent="1" source="handler3" target="interceptor3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="560" y="850" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: save new tokens -->
+        <mxCell id="note-r3" value="localStorage に&#xa;新 access_token / refresh_token を保存&#xa;→ 元のリクエストを自動リトライ" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="200" y="870" width="220" height="55" as="geometry" />
+        </mxCell>
+        <!-- 12. Retry original request -->
+        <mxCell id="r12" value="元のAPIリクエストをリトライ（新token付き）" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="interceptor3" target="page3">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="380" y="940" /></Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="logout-flow" name="4. ログアウト・セッション強制切断">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <!-- Title -->
+        <mxCell id="title4" value="4. ログアウト（POST /auth/logout）＆ 全セッション強制切断" style="text;html=1;fontSize=18;fontStyle=1;align=center;verticalAlign=middle;whiteSpace=wrap;fillColor=none;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="300" y="20" width="700" height="40" as="geometry" />
+        </mxCell>
+        <!-- Actor: User -->
+        <mxCell id="u4" value="ユーザー" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="60" y="80" width="100" height="950" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AdminPage -->
+        <mxCell id="page4" value="管理画面&#xa;(React)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="240" y="80" width="120" height="950" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthMiddleware -->
+        <mxCell id="mw4" value="AuthMiddleware&#xa;(middleware.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#ffe6cc;strokeColor=#d79b00;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="440" y="80" width="130" height="950" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthHandler -->
+        <mxCell id="h4" value="AuthHandler&#xa;(handlers/auth.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="640" y="80" width="130" height="950" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: AuthService -->
+        <mxCell id="s4" value="AuthService&#xa;(auth_service.rs)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#fff2cc;strokeColor=#d6b656;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="850" y="80" width="130" height="950" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: Redis -->
+        <mxCell id="redis4" value="Redis&#xa;(Blacklist)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1060" y="80" width="100" height="950" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: RefreshTokenRepo -->
+        <mxCell id="rt4" value="RefreshToken&#xa;Repository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="80" width="120" height="950" as="geometry" />
+        </mxCell>
+        <!-- Lifeline: UserRepository -->
+        <mxCell id="ur4" value="UserRepository" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;size=40;fillColor=#f8cecc;strokeColor=#b85450;fontStyle=1;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="1430" y="80" width="120" height="950" as="geometry" />
+        </mxCell>
+        <!-- ======= PART A: Logout ======= -->
+        <!-- Frame: Normal Logout -->
+        <mxCell id="frame-logout" value="" style="shape=mxgraph.uml25.frame;whiteSpace=wrap;html=1;width=130;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fillColor=none;strokeColor=#0066CC;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="1540" height="360" as="geometry" />
+        </mxCell>
+        <mxCell id="frame-logout-label" value="通常ログアウト" style="text;html=1;fontSize=12;fontStyle=1;align=left;verticalAlign=top;fillColor=#BBDEFB;strokeColor=#0066CC;rounded=1;fontColor=#0066CC;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="130" height="22" as="geometry" />
+        </mxCell>
+        <!-- 1. User clicks logout -->
+        <mxCell id="l1" value="ログアウトボタン押下" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="u4" target="page4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="180" y="185" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 2. POST /auth/logout -->
+        <mxCell id="l2" value="POST /auth/logout&#xa;Authorization: Bearer &lt;access_token&gt;" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="page4" target="mw4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="370" y="225" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 3. Middleware validates & passes claims -->
+        <mxCell id="l3" value="JWT検証 → AuthClaims抽出" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="mw4" target="h4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="570" y="265" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 4. Handler calls service.logout() -->
+        <mxCell id="l4" value="logout(claims)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="h4" target="s4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="780" y="305" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 5. Blacklist access token -->
+        <mxCell id="l5" value="SET blacklist:{jti} 1 EX {残TTL}&#xa;（Access Token即時失効）" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="s4" target="redis4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1000" y="350" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 5r -->
+        <mxCell id="l5r" value="OK" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontColor=#009900;" edge="1" parent="1" source="redis4" target="s4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1000" y="380" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 6. Revoke refresh token -->
+        <mxCell id="l6" value="revoke_by_user(user_id)&#xa;SET revoked=TRUE, revoked_at=NOW()" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="s4" target="rt4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1100" y="415" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- 7. Return 204 -->
+        <mxCell id="l7" value="204 No Content" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontStyle=1;fontColor=#009900;" edge="1" parent="1" source="h4" target="page4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="460" y="465" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: clear localStorage -->
+        <mxCell id="note-l1" value="localStorage から&#xa;access_token / refresh_token を削除&#xa;→ ログイン画面へリダイレクト" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFF9C4;strokeColor=#FBC02D;fontSize=11;align=left;spacingLeft=5;" vertex="1" parent="1">
+          <mxGeometry x="100" y="470" width="220" height="55" as="geometry" />
+        </mxCell>
+        <!-- ======= PART B: Force Disconnect (Q8) ======= -->
+        <!-- Frame -->
+        <mxCell id="frame-force" value="" style="shape=mxgraph.uml25.frame;whiteSpace=wrap;html=1;width=260;height=22;boundedLbl=1;verticalAlign=top;align=left;spacingLeft=5;fillColor=none;strokeColor=#CC0000;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="550" width="1540" height="420" as="geometry" />
+        </mxCell>
+        <mxCell id="frame-force-label" value="全セッション強制切断 (パスワード変更・ユーザー無効化)" style="text;html=1;fontSize=12;fontStyle=1;align=left;verticalAlign=top;fillColor=#FFCDD2;strokeColor=#CC0000;rounded=1;fontColor=#CC0000;" vertex="1" parent="1">
+          <mxGeometry x="40" y="550" width="360" height="22" as="geometry" />
+        </mxCell>
+        <!-- Note: bulk revoke -->
+        <mxCell id="note-force1" value="管理者がパスワード変更 or&#xa;ユーザーを無効化した場合&#xa;全既存セッションを一括無効化する" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFEBEE;strokeColor=#EF5350;fontSize=11;align=left;spacingLeft=5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="590" width="230" height="55" as="geometry" />
+        </mxCell>
+        <!-- F1. Admin triggers force disconnect -->
+        <mxCell id="f1" value="パスワード変更 / ユーザー無効化" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontColor=#CC0000;" edge="1" parent="1" source="u4" target="page4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="180" y="665" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- F2. API request -->
+        <mxCell id="f2" value="PUT /admin/users/me/password&#xa;{old_password, new_password}" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontStyle=1;" edge="1" parent="1" source="page4" target="h4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="500" y="710" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- F3. Handler calls service -->
+        <mxCell id="f3" value="change_password(claims, req)" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;" edge="1" parent="1" source="h4" target="s4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="780" y="755" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- F4. Update tokens_invalid_before -->
+        <mxCell id="f4" value="UPDATE users SET&#xa;tokens_invalid_before = NOW()&#xa;（全Access Token一括無効化）" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontColor=#CC0000;fontStyle=1;" edge="1" parent="1" source="s4" target="ur4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1200" y="800" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- F5. Revoke all refresh tokens -->
+        <mxCell id="f5" value="UPDATE refresh_tokens SET&#xa;revoked=TRUE, revoked_at=NOW()&#xa;WHERE user_id=? AND revoked=FALSE" style="html=1;verticalAlign=bottom;endArrow=block;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;fontSize=11;fontColor=#CC0000;" edge="1" parent="1" source="s4" target="rt4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="1100" y="860" /></Array>
+          </mxGeometry>
+        </mxCell>
+        <!-- Note: JWT middleware check -->
+        <mxCell id="note-force2" value="以降のリクエストでは&#xa;JWT middleware が&#xa;iat &lt; tokens_invalid_before&#xa;なら 401 を返す" style="shape=note;whiteSpace=wrap;html=1;backgroundOutline=1;size=15;fillColor=#FFEBEE;strokeColor=#EF5350;fontSize=11;align=left;spacingLeft=5;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1300" y="860" width="210" height="65" as="geometry" />
+        </mxCell>
+        <!-- F6. Return result -->
+        <mxCell id="f6" value="200 OK {sessions_invalidated: N}" style="html=1;verticalAlign=bottom;endArrow=open;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;fontSize=11;fontStyle=1;fontColor=#009900;" edge="1" parent="1" source="h4" target="page4">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points"><mxPoint x="460" y="930" /></Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

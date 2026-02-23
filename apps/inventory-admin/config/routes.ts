@@ -91,6 +91,24 @@ export default [
     ],
   },
   {
+    path: '/system',
+    name: 'system',
+    icon: 'setting',
+    routes: [
+      {
+        path: '/system',
+        redirect: '/system/users',
+      },
+      {
+        name: 'users',
+        icon: 'team',
+        path: '/system/users',
+        component: './system/users',
+        access: 'canAdmin',
+      },
+    ],
+  },
+  {
     path: '/dashboard',
     name: 'dashboard',
     icon: 'dashboard',

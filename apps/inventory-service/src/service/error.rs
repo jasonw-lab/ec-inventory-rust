@@ -98,6 +98,9 @@ impl From<RepositoryError> for ServiceError {
             RepositoryError::NotFound(msg) => ServiceError::Internal(format!("not found: {}", msg)),
             RepositoryError::Domain(domain_err) => domain_err.into(),
             RepositoryError::ConcurrencyConflict(msg) => ServiceError::Internal(msg),
+            RepositoryError::DataIntegrity(msg) => {
+                ServiceError::Internal(format!("data integrity error: {}", msg))
+            }
         }
     }
 }
