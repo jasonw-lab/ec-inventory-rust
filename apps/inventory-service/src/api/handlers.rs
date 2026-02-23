@@ -25,4 +25,4 @@ pub use import::{handle_import_execute, handle_import_preview};
 pub use ledger::{handle_export_ledger, handle_list_ledger};
 pub use query::handle_get_inventory;
 pub use settings::{handle_get_settings, handle_update_settings};
-pub use user::{handle_change_password, handle_get_me};
+pub use user::{handle_change_password, handle_get_me, handle_list_users};

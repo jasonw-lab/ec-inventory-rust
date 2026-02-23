@@ -8,7 +8,7 @@ use uuid::Uuid;
 
 use crate::auth::{hash_password, verify_password, AuthError, AuthProvider, RateLimiter};
 use crate::domain::{AuthClaims, RefreshToken, Role, TokenType, User};
-use crate::repository::{RefreshTokenRepository, UserRepository};
+use crate::repository::{RefreshTokenRepository, UserListQuery, UserListResult, UserRepository};
 
 /// Token pair returned after successful authentication.
 #[derive(Debug, Clone)]
@@ -213,6 +213,14 @@ where
             .ok_or(AuthError::UserNotFound)?;
 
         Ok(user.into())
+    }
+
+    /// Lists all users (admin only).
+    pub async fn list_users(&self, query: UserListQuery) -> Result<UserListResult, AuthError> {
+        self.user_repo
+            .find_all(query)
+            .await
+            .map_err(|e| AuthError::Internal(e.to_string()))
     }
 
     /// Changes a user's password.

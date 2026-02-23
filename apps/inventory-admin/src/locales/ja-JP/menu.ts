@@ -57,7 +57,6 @@ export default {
   'menu.editor.flow': 'フローエディタ',
   'menu.editor.mind': 'マインドエディター',
   'menu.editor.koni': 'コニエディター',
-  'menu.system': 'システム',
-  'menu.system.profile': 'マイプロフィール',
+  'menu.system': 'システム管理',
   'menu.system.users': 'ユーザー管理',
 };

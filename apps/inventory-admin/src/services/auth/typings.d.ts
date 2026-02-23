@@ -10,6 +10,7 @@ declare namespace AuthAPI {
     is_active: boolean;
     last_login_at: string | null;
     created_at: string;
+    updated_at?: string;
   };
 
   /** ログインリクエスト */
@@ -32,12 +33,18 @@ declare namespace AuthAPI {
     expires_in: number;
   };
 
+  /** ページネーション情報 */
+  type Pagination = {
+    current_page: number;
+    per_page: number;
+    total_items: number;
+    total_pages: number;
+  };
+
   /** ユーザー一覧レスポンス */
   type UserListResponse = {
-    users: CurrentUser[];
-    total: number;
-    page: number;
-    per_page: number;
+    items: CurrentUser[];
+    pagination: Pagination;
   };
 
   /** ユーザー一覧リクエストパラメータ */

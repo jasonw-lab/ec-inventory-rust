@@ -1,12 +1,20 @@
 //! User profile handlers.
 
-use axum::{extract::State, http::StatusCode, Json};
+use axum::{
+    extract::{Query, State},
+    http::StatusCode,
+    Json,
+};
 use validator::Validate;
 
-use crate::api::dto::{ChangePasswordRequest, ChangePasswordResponse, UserProfileResponse};
+use crate::api::dto::{
+    ChangePasswordRequest, ChangePasswordResponse, UserListItem, UserListQuery, UserListResponse,
+    UserPagination, UserProfileResponse,
+};
 use crate::api::error::ApiError;
 use crate::api::routes::AppState;
-use crate::domain::AuthClaims;
+use crate::domain::{AuthClaims, Role};
+use crate::repository::UserListQuery as RepoUserListQuery;
 
 /// GET /v1/admin/users/me
 /// Gets the current user's profile.
@@ -54,4 +62,73 @@ pub async fn handle_change_password(
     };
 
     Ok((StatusCode::OK, Json(response)))
+}
+
+/// GET /v1/admin/users
+/// Gets the list of users (admin only).
+pub async fn handle_list_users(
+    State(state): State<AppState>,
+    claims: AuthClaims,
+    Query(query): Query<UserListQuery>,
+) -> Result<Json<UserListResponse>, ApiError> {
+    // Check admin permission
+    if claims.role != Role::Admin {
+        return Err(ApiError::Forbidden("Admin access required".to_string()));
+    }
+
+    // Parse role filter
+    let role_filter = if let Some(role_str) = &query.role {
+        if role_str.is_empty() {
+            None
+        } else {
+            Some(role_str.parse::<Role>().map_err(|e| {
+                ApiError::ValidationError(format!("Invalid role: {e}"))
+            })?)
+        }
+    } else {
+        None
+    };
+
+    let repo_query = RepoUserListQuery {
+        role: role_filter,
+        is_active: query.is_active,
+        page: query.page,
+        per_page: query.per_page,
+    };
+
+    let result = state
+        .auth_service
+        .list_users(repo_query)
+        .await
+        .map_err(ApiError::from)?;
+
+    let items: Vec<UserListItem> = result
+        .users
+        .into_iter()
+        .map(|u| UserListItem {
+            id: u.id,
+            username: u.username,
+            role: u.role.to_string(),
+            is_active: u.is_active,
+            created_at: u.created_at,
+            updated_at: u.updated_at,
+            last_login_at: u.last_login_at,
+        })
+        .collect();
+
+    let total_pages = if result.per_page > 0 {
+        (result.total + result.per_page - 1) / result.per_page
+    } else {
+        0
+    };
+
+    Ok(Json(UserListResponse {
+        items,
+        pagination: UserPagination {
+            current_page: result.page,
+            per_page: result.per_page,
+            total_items: result.total,
+            total_pages,
+        },
+    }))
 }

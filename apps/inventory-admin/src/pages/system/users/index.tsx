@@ -183,9 +183,9 @@ const UserManagement: React.FC = () => {
           });
 
           return {
-            data: response.users,
+            data: response.items,
             success: true,
-            total: response.total,
+            total: response.pagination.total_items,
           };
         }}
         columns={columns}

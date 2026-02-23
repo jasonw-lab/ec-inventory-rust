@@ -4,7 +4,7 @@ use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, DatabaseConnection, DatabaseTransaction, EntityTrait,
-    QueryFilter, Set,
+    PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 use uuid::Uuid;
 
@@ -12,6 +12,24 @@ use crate::domain::{Role, User};
 use crate::infrastructure::persistence::entity::users;
 
 use super::error::RepositoryError;
+
+/// User list query parameters.
+#[derive(Debug, Clone, Default)]
+pub struct UserListQuery {
+    pub role: Option<Role>,
+    pub is_active: Option<bool>,
+    pub page: u64,
+    pub per_page: u64,
+}
+
+/// User list result with pagination.
+#[derive(Debug, Clone)]
+pub struct UserListResult {
+    pub users: Vec<User>,
+    pub total: u64,
+    pub page: u64,
+    pub per_page: u64,
+}
 
 /// User repository trait.
 #[async_trait]
@@ -21,6 +39,9 @@ pub trait UserRepository: Send + Sync {
 
     /// Finds a user by username.
     async fn find_by_username(&self, username: &str) -> Result<Option<User>, RepositoryError>;
+
+    /// Finds all users with optional filters and pagination.
+    async fn find_all(&self, query: UserListQuery) -> Result<UserListResult, RepositoryError>;
 
     /// Creates a new user.
     async fn create(&self, user: &User) -> Result<(), RepositoryError>;
@@ -95,6 +116,47 @@ impl UserRepository for UserRepositoryImpl {
             Some(m) => Ok(Some(Self::model_to_domain(m)?)),
             None => Ok(None),
         }
+    }
+
+    async fn find_all(&self, query: UserListQuery) -> Result<UserListResult, RepositoryError> {
+        let mut select = users::Entity::find();
+
+        // Apply filters
+        if let Some(role) = &query.role {
+            select = select.filter(users::Column::Role.eq(role.to_string()));
+        }
+        if let Some(is_active) = query.is_active {
+            select = select.filter(users::Column::IsActive.eq(is_active));
+        }
+
+        // Order by created_at desc
+        select = select.order_by_desc(users::Column::CreatedAt);
+
+        // Get total count
+        let total = select.clone().count(&self.db).await?;
+
+        // Apply pagination
+        let page = query.page.max(1);
+        let per_page = query.per_page.clamp(1, 100);
+        let offset = (page - 1) * per_page;
+
+        let models = select
+            .offset(offset)
+            .limit(per_page)
+            .all(&self.db)
+            .await?;
+
+        let users = models
+            .into_iter()
+            .map(Self::model_to_domain)
+            .collect::<Result<Vec<_>, _>>()?;
+
+        Ok(UserListResult {
+            users,
+            total,
+            page,
+            per_page,
+        })
     }
 
     async fn create(&self, user: &User) -> Result<(), RepositoryError> {

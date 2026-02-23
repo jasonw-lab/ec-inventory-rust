@@ -98,3 +98,81 @@ pub struct ChangePasswordResponse {
     /// Number of sessions invalidated
     pub sessions_invalidated: u64,
 }
+
+/// Query parameters for GET /v1/admin/users
+#[derive(Debug, Clone, Deserialize, Default)]
+pub struct UserListQuery {
+    /// Filter by role
+    pub role: Option<String>,
+
+    /// Filter by active status
+    pub is_active: Option<bool>,
+
+    /// Page number (1-based)
+    #[serde(default = "default_page")]
+    pub page: u64,
+
+    /// Items per page
+    #[serde(default = "default_per_page")]
+    pub per_page: u64,
+}
+
+fn default_page() -> u64 {
+    1
+}
+
+fn default_per_page() -> u64 {
+    20
+}
+
+/// User item in list response
+#[derive(Debug, Clone, Serialize)]
+pub struct UserListItem {
+    /// User ID
+    pub id: Uuid,
+
+    /// Username
+    pub username: String,
+
+    /// User role
+    pub role: String,
+
+    /// Is active
+    pub is_active: bool,
+
+    /// Account creation timestamp
+    pub created_at: DateTime<Utc>,
+
+    /// Updated timestamp
+    pub updated_at: DateTime<Utc>,
+
+    /// Last login timestamp
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_login_at: Option<DateTime<Utc>>,
+}
+
+/// Pagination info for list responses
+#[derive(Debug, Clone, Serialize)]
+pub struct UserPagination {
+    /// Current page number
+    pub current_page: u64,
+
+    /// Items per page
+    pub per_page: u64,
+
+    /// Total number of items
+    pub total_items: u64,
+
+    /// Total number of pages
+    pub total_pages: u64,
+}
+
+/// Response for GET /v1/admin/users
+#[derive(Debug, Clone, Serialize)]
+pub struct UserListResponse {
+    /// List of users
+    pub items: Vec<UserListItem>,
+
+    /// Pagination info
+    pub pagination: UserPagination,
+}

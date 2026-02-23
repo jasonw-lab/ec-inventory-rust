@@ -22,8 +22,8 @@ use super::handlers::{
     handle_dashboard_chart, handle_dashboard_summary, handle_decrease, handle_export_ledger,
     handle_get_history, handle_get_idempotency, handle_get_inventory, handle_get_inventory_detail,
     handle_get_me, handle_get_settings, handle_import_execute, handle_import_preview,
-    handle_list_idempotency, handle_list_inventory, handle_list_ledger, handle_login, handle_logout,
-    handle_refresh, handle_update_settings,
+    handle_list_idempotency, handle_list_inventory, handle_list_ledger, handle_list_users,
+    handle_login, handle_logout, handle_refresh, handle_update_settings,
 };
 
 /// Runtime settings that can be updated.
@@ -121,7 +121,8 @@ pub fn create_router(deps: RouterDeps) -> Router {
 
     // Build admin API routes (authentication required)
     let admin_routes = Router::new()
-        // User profile (ISSUE-042)
+        // User management (ISSUE-042)
+        .route("/users", get(handle_list_users))
         .route("/users/me", get(handle_get_me))
         .route("/users/me/password", put(handle_change_password))
         // ISSUE-008: Inventory management

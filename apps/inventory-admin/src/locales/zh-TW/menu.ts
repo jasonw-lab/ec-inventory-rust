@@ -56,4 +56,6 @@ export default {
   'menu.inventory.idempotency': '冪等性記錄',
   'menu.inventory.settings': '系統設置',
   'menu.inventory.detail': '庫存詳情',
+  'menu.system': '系統管理',
+  'menu.system.users': '用戶管理',
 };
