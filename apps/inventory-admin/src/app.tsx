@@ -80,9 +80,6 @@ export const layout: RunTimeLayoutConfig = ({
         return <AvatarDropdown>{avatarChildren}</AvatarDropdown>;
       },
     },
-    waterMarkProps: {
-      content: (initialState?.currentUser as AuthAPI.CurrentUser | undefined)?.username,
-    },
     footerRender: () => <Footer />,
     onPageChange: () => {
       const { location } = history;
