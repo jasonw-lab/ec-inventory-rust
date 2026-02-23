@@ -1,7 +1,7 @@
 //! Authentication DTOs.
 
 use chrono::{DateTime, Utc};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use uuid::Uuid;
 use validator::Validate;
 
@@ -106,6 +106,7 @@ pub struct UserListQuery {
     pub role: Option<String>,
 
     /// Filter by active status
+    #[serde(default, deserialize_with = "deserialize_optional_bool")]
     pub is_active: Option<bool>,
 
     /// Page number (1-based)
@@ -123,6 +124,24 @@ fn default_page() -> u64 {
 
 fn default_per_page() -> u64 {
     20
+}
+
+fn deserialize_optional_bool<'de, D>(deserializer: D) -> Result<Option<bool>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let raw = Option::<String>::deserialize(deserializer)?;
+    match raw.as_deref() {
+        None => Ok(None),
+        Some("") => Ok(None),
+        Some(s) => match s.to_ascii_lowercase().as_str() {
+            "true" | "1" => Ok(Some(true)),
+            "false" | "0" => Ok(Some(false)),
+            _ => Err(serde::de::Error::custom(
+                "is_active must be 'true' or 'false'",
+            )),
+        },
+    }
 }
 
 /// User item in list response
