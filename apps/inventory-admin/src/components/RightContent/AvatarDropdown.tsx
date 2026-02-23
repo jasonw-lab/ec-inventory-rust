@@ -1,9 +1,8 @@
 import {
   LogoutOutlined,
-  TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
-import { history, useAccess, useModel } from '@umijs/max';
+import { history, useModel } from '@umijs/max';
 import type { MenuProps } from 'antd';
 import { Spin } from 'antd';
 import { createStyles } from 'antd-style';
@@ -46,7 +45,6 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
 }) => {
   const { styles } = useStyles();
   const { initialState, setInitialState } = useModel('@@initialState');
-  const access = useAccess();
 
   const loginOut = async () => {
     try {
@@ -82,10 +80,6 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
       history.push('/system/profile');
       return;
     }
-    if (key === 'users') {
-      history.push('/system/users');
-      return;
-    }
   };
 
   const loading = (
@@ -116,16 +110,6 @@ export const AvatarDropdown: React.FC<GlobalHeaderRightProps> = ({
       icon: <UserOutlined />,
       label: 'マイプロフィール',
     },
-    // ADMINのみユーザー管理メニューを表示
-    ...(access.canAdmin
-      ? [
-          {
-            key: 'users',
-            icon: <TeamOutlined />,
-            label: 'ユーザー管理',
-          },
-        ]
-      : []),
     {
       type: 'divider' as const,
     },
