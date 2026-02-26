@@ -1,0 +1,26 @@
+services:
+  inventory-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: inventory-service
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      SERVER__HOST: 0.0.0.0
+      SERVER__PORT: ${SERVER__PORT:-8080}
+      DATABASE__URL: ${DATABASE__URL:-mysql://root:password@mysql:3306/inventory_db}
+      REDIS__URL: ${REDIS__URL:-redis://redis:6379/0}
+    ports:
+      - "${SERVER__PORT:-8080}:${SERVER__PORT:-8080}"
+    networks:
+      - youlai-boot
+    external_links:
+      - youlai-mysql:mysql
+      - youlai-redis:redis
+
+networks:
+  youlai-boot:
+    external: true
+    name: youlai-boot

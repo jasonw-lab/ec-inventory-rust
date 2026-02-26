@@ -43,10 +43,15 @@ cargo run
 - `GET /health` - ヘルスチェック（Liveness probe）
 - `GET /ready` - レディネスチェック（DB接続確認）
 
-## Docker Compose起動
+## Docker Compose起動（ミドルウェアは別compose）
 
 ```bash
-docker-compose up
+# 1) 別プロジェクト側のミドルウェアを先に起動
+docker compose -f /Users/wangjw/Dev/Git/ross-dev2024/mall-retail/apps/backend/docker/docker-compose-env.yml up -d
+
+# 2) inventory-service のみ起動
+cd apps/inventory-service
+docker compose -f docker-compose-app.yml up -d --build
 ```
 
 ## ビルド

@@ -1,11 +1,11 @@
 # Build stage
-FROM rust:1.75 as builder
+FROM rust:1.75 AS builder
 
 WORKDIR /app
 
 # Copy manifests
-COPY Cargo.toml ./
-COPY migration/Cargo.toml migration/
+COPY Cargo.toml Cargo.lock ./
+COPY migration/Cargo.toml migration/Cargo.toml
 
 # Copy source code
 COPY src ./src
@@ -30,6 +30,8 @@ WORKDIR /app
 
 # Copy binary from builder
 COPY --from=builder /app/target/release/inventory-service /app/
+COPY .env /app/.env
+COPY keys /app/keys
 
 # Change ownership
 RUN chown -R app:app /app
