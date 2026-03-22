@@ -1,0 +1,35 @@
+networks:
+  jason-lab-net:
+    external: true
+    name: jason-lab-net
+
+services:
+  inventory-service:
+    build:
+      context: ../apps/inventory-service
+      dockerfile: ../../docker/Dockerfile
+    image: inventory-service:latest
+    container_name: ec-inventory-service
+    restart: unless-stopped
+    environment:
+      SERVER__HOST: 0.0.0.0
+      SERVER__PORT: 8080
+      DATABASE__URL: mysql://root:123456@ec-demo-mysql-8:3306/ec_inventory
+      REDIS__URL: redis://:123456@ec-demo-redis:6379/0
+      REDIS__PASSWORD: "123456"
+      LOGGING__LEVEL: info
+      LOGGING__FORMAT: json
+      IDEMPOTENCY__TTL_DAYS: 7
+      JWT__PRIVATE_KEY_PATH: /app/keys/private.pem
+      JWT__PUBLIC_KEY_PATH: /app/keys/public.pem
+    volumes:
+      - ../apps/inventory-service/keys:/app/keys:ro
+    ports:
+      - "8095:8080"
+    networks:
+      - jason-lab-net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

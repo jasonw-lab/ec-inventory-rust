@@ -9,6 +9,9 @@ import { Footer } from '@/components';
 import { login, TokenManager, getCurrentUser } from '@/services/auth';
 import Settings from '../../../../config/defaultSettings';
 
+// Logo path - use relative path from publicPath
+const LOGO_PATH = process.env.NODE_ENV === 'production' ? '/ec-inventory/logo.svg' : '/logo.svg';
+
 const useStyles = createStyles(({ token }) => {
   return {
     container: {
@@ -182,7 +185,7 @@ const Login: React.FC = () => {
               minWidth: 280,
               maxWidth: '75vw',
             }}
-            logo={<img alt="logo" src="/logo.svg" />}
+            logo={<img alt="logo" src={LOGO_PATH} />}
             title="在庫管理システム"
             subTitle="Inventory Management"
             onFinish={async (values) => {

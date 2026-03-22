@@ -7,14 +7,20 @@ import proxy from './proxy';
 
 import routes from './routes';
 
-const { REACT_APP_ENV = 'dev' } = process.env;
+const { REACT_APP_ENV = 'dev', PUBLIC_PATH: ENV_PUBLIC_PATH } = process.env;
 
 /**
  * @name 使用公共路径
  * @description 部署时的路径，如果部署在非根目录下，需要配置这个变量
  * @doc https://umijs.org/docs/api/config#publicpath
  */
-const PUBLIC_PATH: string = '/';
+const PUBLIC_PATH: string = ENV_PUBLIC_PATH || '/';
+
+/**
+ * @name Router base path
+ * @description サブディレクトリにデプロイする場合のルーターベースパス
+ */
+const BASE_PATH: string = PUBLIC_PATH === '/' ? '/' : PUBLIC_PATH.replace(/\/$/, '');
 
 export default defineConfig({
   /**
@@ -23,6 +29,12 @@ export default defineConfig({
    * @doc https://umijs.org/docs/api/config#hash
    */
   hash: true,
+
+  /**
+   * @name Router base path
+   * @doc https://umijs.org/docs/api/config#base
+   */
+  base: BASE_PATH,
 
   publicPath: PUBLIC_PATH,
 
@@ -102,11 +114,11 @@ export default defineConfig({
    * @doc https://umijs.org/docs/max/i18n
    */
   locale: {
-    // default zh-CN
-    default: 'zh-CN',
+    // default ja-JP
+    default: 'ja-JP',
     antd: true,
-    // default true, when it is true, will use `navigator.language` overwrite default
-    baseNavigator: true,
+    // false: ブラウザ言語設定を無視してdefaultを使用
+    baseNavigator: false,
   },
   /**
    * @name antd 插件
