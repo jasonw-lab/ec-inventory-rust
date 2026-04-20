@@ -1,7 +1,7 @@
 import { PlusOutlined } from '@ant-design/icons';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { useAccess, useModel } from '@umijs/max';
+import { useAccess, useIntl, useModel } from '@umijs/max';
 import { App, Badge, Button, Space, Tag } from 'antd';
 import React, { useRef, useState } from 'react';
 import { getUsers } from '@/services/auth';
@@ -15,14 +15,8 @@ const roleColorMap: Record<AuthAPI.UserRole, string> = {
   SERVICE: 'orange',
 };
 
-const roleLabelMap: Record<AuthAPI.UserRole, string> = {
-  ADMIN: '管理者',
-  OPERATOR: 'オペレーター',
-  VIEWER: '閲覧者',
-  SERVICE: 'サービス',
-};
-
 const UserManagement: React.FC = () => {
+  const intl = useIntl();
   const actionRef = useRef<ActionType>();
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -33,17 +27,34 @@ const UserManagement: React.FC = () => {
   const currentUserId = initialState?.currentUser?.id;
   const isDemo = initialState?.currentUser?.username === 'demo';
 
+  const roleLabelMap: Record<AuthAPI.UserRole, string> = {
+    ADMIN: intl.formatMessage({ id: 'pages.system.role.admin' }),
+    OPERATOR: intl.formatMessage({ id: 'pages.system.role.operator' }),
+    VIEWER: intl.formatMessage({ id: 'pages.system.role.viewer' }),
+    SERVICE: intl.formatMessage({ id: 'pages.system.role.service' }),
+  };
+
   const handleCreateSuccess = () => {
-    message.success('ユーザーを作成しました');
+    message.success(intl.formatMessage({ id: 'pages.system.users.message.createSuccess' }));
     setCreateModalOpen(false);
     actionRef.current?.reload();
   };
 
   const handleEditSuccess = (username: string, wasDeactivated: boolean) => {
     if (wasDeactivated) {
-      message.success(`ユーザー「${username}」を無効化しました（全セッション切断済み）`);
+      message.success(
+        intl.formatMessage(
+          { id: 'pages.system.users.message.deactivateSuccess' },
+          { username },
+        ),
+      );
     } else {
-      message.success(`ユーザー「${username}」を更新しました`);
+      message.success(
+        intl.formatMessage(
+          { id: 'pages.system.users.message.updateSuccess' },
+          { username },
+        ),
+      );
     }
     setEditModalOpen(false);
     setCurrentUser(null);
@@ -51,7 +62,7 @@ const UserManagement: React.FC = () => {
   };
 
   const handlePasswordResetSuccess = () => {
-    message.success('パスワードをリセットしました（全セッション切断済み）');
+    message.success(intl.formatMessage({ id: 'pages.system.users.message.passwordResetSuccess' }));
   };
 
   const columns: ProColumns<AuthAPI.CurrentUser>[] = [
@@ -63,46 +74,49 @@ const UserManagement: React.FC = () => {
       search: false,
     },
     {
-      title: 'ユーザー名',
+      title: intl.formatMessage({ id: 'pages.system.users.column.username' }),
       dataIndex: 'username',
       sorter: true,
       ellipsis: true,
     },
     {
-      title: 'ロール',
+      title: intl.formatMessage({ id: 'pages.system.users.column.role' }),
       dataIndex: 'role',
       sorter: true,
       valueType: 'select',
       valueEnum: {
-        '': { text: '全て' },
-        ADMIN: { text: '管理者' },
-        OPERATOR: { text: 'オペレーター' },
-        VIEWER: { text: '閲覧者' },
-        SERVICE: { text: 'サービス' },
+        '': { text: intl.formatMessage({ id: 'pages.system.users.filter.all' }) },
+        ADMIN: { text: intl.formatMessage({ id: 'pages.system.role.admin' }) },
+        OPERATOR: { text: intl.formatMessage({ id: 'pages.system.role.operator' }) },
+        VIEWER: { text: intl.formatMessage({ id: 'pages.system.role.viewer' }) },
+        SERVICE: { text: intl.formatMessage({ id: 'pages.system.role.service' }) },
       },
       render: (_, record) => (
         <Tag color={roleColorMap[record.role]}>{roleLabelMap[record.role]}</Tag>
       ),
     },
     {
-      title: '状態',
+      title: intl.formatMessage({ id: 'pages.system.users.column.status' }),
       dataIndex: 'is_active',
       sorter: true,
       valueType: 'select',
       valueEnum: {
-        '': { text: '全て' },
-        true: { text: '有効' },
-        false: { text: '無効' },
+        '': { text: intl.formatMessage({ id: 'pages.system.users.filter.all' }) },
+        true: { text: intl.formatMessage({ id: 'pages.system.users.filter.active' }) },
+        false: { text: intl.formatMessage({ id: 'pages.system.users.filter.inactive' }) },
       },
       render: (_, record) => (
         <Badge
           status={record.is_active ? 'success' : 'default'}
-          text={record.is_active ? '有効' : '無効'}
+          text={record.is_active
+            ? intl.formatMessage({ id: 'pages.system.users.status.active' })
+            : intl.formatMessage({ id: 'pages.system.users.status.inactive' })
+          }
         />
       ),
     },
     {
-      title: '最終ログイン',
+      title: intl.formatMessage({ id: 'pages.system.users.column.lastLogin' }),
       dataIndex: 'last_login_at',
       valueType: 'dateTime',
       sorter: true,
@@ -113,18 +127,12 @@ const UserManagement: React.FC = () => {
           : '-',
     },
     {
-      title: '操作',
+      title: intl.formatMessage({ id: 'pages.system.users.column.actions' }),
       valueType: 'option',
       width: 80,
       render: (_, record) => {
-        // SERVICEロールは編集ボタン非表示
-        if (record.role === 'SERVICE') {
-          return null;
-        }
-        // demoユーザーはADMINユーザーを編集不可
-        if (isDemo && record.role === 'ADMIN') {
-          return null;
-        }
+        if (record.role === 'SERVICE') return null;
+        if (isDemo && record.role === 'ADMIN') return null;
         return (
           <Space>
             <a
@@ -133,7 +141,7 @@ const UserManagement: React.FC = () => {
                 setEditModalOpen(true);
               }}
             >
-              編集
+              {intl.formatMessage({ id: 'pages.system.users.action.edit' })}
             </a>
           </Space>
         );
@@ -141,12 +149,11 @@ const UserManagement: React.FC = () => {
     },
   ];
 
-  // ADMIN以外はアクセス不可
   if (!access.canAdmin) {
     return (
       <PageContainer>
         <div style={{ textAlign: 'center', padding: 50 }}>
-          このページにアクセスする権限がありません
+          {intl.formatMessage({ id: 'pages.system.users.message.accessDenied' })}
         </div>
       </PageContainer>
     );
@@ -155,7 +162,7 @@ const UserManagement: React.FC = () => {
   return (
     <PageContainer>
       <ProTable<AuthAPI.CurrentUser>
-        headerTitle="ユーザー管理"
+        headerTitle={intl.formatMessage({ id: 'pages.system.users.headerTitle' })}
         actionRef={actionRef}
         rowKey="id"
         toolBarRender={() => [
@@ -165,13 +172,12 @@ const UserManagement: React.FC = () => {
             onClick={() => setCreateModalOpen(true)}
             icon={<PlusOutlined />}
           >
-            新規ユーザー
+            {intl.formatMessage({ id: 'pages.system.users.action.createUser' })}
           </Button>,
         ]}
         request={async (params) => {
           const { username, role, is_active, current, pageSize } = params;
 
-          // is_activeの値を変換
           let isActiveValue: boolean | '' = '';
           if (is_active === 'true' || is_active === true) {
             isActiveValue = true;
@@ -197,11 +203,10 @@ const UserManagement: React.FC = () => {
         pagination={{
           defaultPageSize: 20,
           showSizeChanger: true,
-          showTotal: (total) => `全${total}件`,
+          showTotal: (total) =>
+            intl.formatMessage({ id: 'pages.system.users.pagination.total' }, { total }),
         }}
-        search={{
-          labelWidth: 'auto',
-        }}
+        search={{ labelWidth: 'auto' }}
       />
 
       <CreateUserModal

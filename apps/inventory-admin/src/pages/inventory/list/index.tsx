@@ -5,7 +5,7 @@ import {
   ProDescriptions,
   ProTable,
 } from '@ant-design/pro-components';
-import { useRequest } from '@umijs/max';
+import { useIntl, useRequest } from '@umijs/max';
 import {
   Alert,
   Badge,
@@ -35,40 +35,36 @@ import {
 
 const { TextArea } = Input;
 
-const statusMap: Record<string, { color: string; text: string; badge: 'error' | 'warning' | 'success' }> = {
-  out_of_stock: { color: 'red', text: 'Out of Stock', badge: 'error' },
-  low_stock: { color: 'orange', text: 'Low Stock', badge: 'warning' },
-  normal: { color: 'green', text: 'Normal', badge: 'success' },
-};
-
 const InventoryList: React.FC = () => {
   const { token } = useToken();
+  const intl = useIntl();
   const actionRef = useRef<ActionType>();
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
 
-  // Drawer state
   const [drawerVisible, setDrawerVisible] = useState(false);
   const [selectedSkuId, setSelectedSkuId] = useState<number | null>(null);
   const [adjustModalVisible, setAdjustModalVisible] = useState(false);
 
-  // Fetch inventory detail
+  const statusMap: Record<string, { color: string; text: string; badge: 'error' | 'warning' | 'success' }> = {
+    out_of_stock: { color: 'red', text: intl.formatMessage({ id: 'pages.inventory.list.status.outOfStock' }), badge: 'error' },
+    low_stock: { color: 'orange', text: intl.formatMessage({ id: 'pages.inventory.list.status.lowStock' }), badge: 'warning' },
+    normal: { color: 'green', text: intl.formatMessage({ id: 'pages.inventory.list.status.normal' }), badge: 'success' },
+  };
+
   const {
     data: detail,
     loading: detailLoading,
     run: fetchDetail,
   } = useRequest(
     (skuId: number) => getInventoryDetail(skuId),
-    {
-      manual: true,
-    }
+    { manual: true },
   ) as {
     data: InventoryAPI.InventoryDetail | undefined;
     loading: boolean;
     run: (skuId: number) => void;
   };
 
-  // Adjustment mutation
   const { run: runAdjustment, loading: adjustLoading } = useRequest(
     (skuId: number, data: InventoryAPI.AdjustmentRequest) =>
       createAdjustment(skuId, data),
@@ -77,26 +73,23 @@ const InventoryList: React.FC = () => {
       onSuccess: (result: unknown) => {
         const res = result as InventoryAPI.AdjustmentResponse;
         messageApi.success(
-          `Adjustment successful: ${res.before_quantity} -> ${res.after_quantity}`,
+          intl.formatMessage(
+            { id: 'pages.inventory.list.message.adjustmentSuccess' },
+            { before: res.before_quantity, after: res.after_quantity },
+          ),
         );
         setAdjustModalVisible(false);
         form.resetFields();
-        if (selectedSkuId) {
-          fetchDetail(selectedSkuId);
-        }
+        if (selectedSkuId) fetchDetail(selectedSkuId);
         actionRef.current?.reload();
       },
       onError: (error: unknown) => {
         const err = error as { response?: { status?: number }; message?: string };
         if (err?.response?.status === 409) {
-          messageApi.error(
-            'Concurrency conflict: The inventory has been modified. Please refresh and try again.',
-          );
-          if (selectedSkuId) {
-            fetchDetail(selectedSkuId);
-          }
+          messageApi.error(intl.formatMessage({ id: 'pages.inventory.list.message.concurrencyConflict' }));
+          if (selectedSkuId) fetchDetail(selectedSkuId);
         } else {
-          messageApi.error(err?.message || 'Adjustment failed');
+          messageApi.error(err?.message || intl.formatMessage({ id: 'pages.inventory.list.message.adjustmentFailed' }));
         }
       },
     },
@@ -120,45 +113,42 @@ const InventoryList: React.FC = () => {
     try {
       const values = await form.validateFields();
       if (!detail || !selectedSkuId) return;
-
       await runAdjustment(selectedSkuId, {
         adjustment_type: values.adjustment_type,
         quantity: values.quantity,
         reason: values.reason,
         last_updated_at: detail.last_updated_at,
       });
-    } catch (error) {
+    } catch {
       // Validation error
     }
   };
 
   const columns: ProColumns<InventoryAPI.InventoryListItem>[] = [
     {
-      title: 'SKU ID',
+      title: intl.formatMessage({ id: 'pages.inventory.list.column.skuId' }),
       dataIndex: 'sku_id',
       valueType: 'text',
       render: (_, record) => (
-        <a onClick={() => openDrawer(record.sku_id)}>
-          {record.sku_id}
-        </a>
+        <a onClick={() => openDrawer(record.sku_id)}>{record.sku_id}</a>
       ),
     },
     {
-      title: 'Quantity',
+      title: intl.formatMessage({ id: 'pages.inventory.list.column.quantity' }),
       dataIndex: 'quantity',
       valueType: 'digit',
       sorter: true,
       hideInSearch: true,
     },
     {
-      title: 'Status',
+      title: intl.formatMessage({ id: 'pages.inventory.list.column.status' }),
       dataIndex: 'status',
       valueType: 'select',
       valueEnum: {
-        all: { text: 'All', status: 'Default' },
-        out_of_stock: { text: 'Out of Stock', status: 'Error' },
-        low_stock: { text: 'Low Stock', status: 'Warning' },
-        normal: { text: 'Normal', status: 'Success' },
+        all: { text: intl.formatMessage({ id: 'pages.inventory.list.filter.all' }), status: 'Default' },
+        out_of_stock: { text: intl.formatMessage({ id: 'pages.inventory.list.filter.outOfStock' }), status: 'Error' },
+        low_stock: { text: intl.formatMessage({ id: 'pages.inventory.list.filter.lowStock' }), status: 'Warning' },
+        normal: { text: intl.formatMessage({ id: 'pages.inventory.list.filter.normal' }), status: 'Success' },
       },
       render: (_, record) => {
         const statusInfo = statusMap[record.status] || { color: 'default', text: record.status, badge: 'success' as const };
@@ -166,25 +156,25 @@ const InventoryList: React.FC = () => {
       },
     },
     {
-      title: 'Created At',
+      title: intl.formatMessage({ id: 'pages.inventory.list.column.createdAt' }),
       dataIndex: 'created_at',
       valueType: 'dateTime',
       hideInSearch: true,
     },
     {
-      title: 'Last Updated',
+      title: intl.formatMessage({ id: 'pages.inventory.list.column.lastUpdated' }),
       dataIndex: 'last_updated_at',
       valueType: 'dateTime',
       sorter: true,
       hideInSearch: true,
     },
     {
-      title: 'Actions',
+      title: intl.formatMessage({ id: 'pages.inventory.list.column.actions' }),
       valueType: 'option',
       key: 'option',
       render: (_, record) => [
         <a key="detail" onClick={() => openDrawer(record.sku_id)}>
-          Detail
+          {intl.formatMessage({ id: 'pages.inventory.list.action.detail' })}
         </a>,
       ],
     },
@@ -192,18 +182,18 @@ const InventoryList: React.FC = () => {
 
   const historyColumns = [
     {
-      title: 'ID',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.id' }),
       dataIndex: 'id',
       width: 60,
     },
     {
-      title: 'Operation ID',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.operationId' }),
       dataIndex: 'operation_id',
       ellipsis: true,
       width: 150,
     },
     {
-      title: 'Type',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.type' }),
       dataIndex: 'operation_type',
       width: 100,
       render: (type: string) => {
@@ -217,7 +207,7 @@ const InventoryList: React.FC = () => {
       },
     },
     {
-      title: 'Change',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.change' }),
       dataIndex: 'change_amount',
       width: 80,
       render: (amount: number) => (
@@ -228,23 +218,23 @@ const InventoryList: React.FC = () => {
       ),
     },
     {
-      title: 'Before',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.before' }),
       dataIndex: 'before_quantity',
       width: 70,
     },
     {
-      title: 'After',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.after' }),
       dataIndex: 'after_quantity',
       width: 70,
     },
     {
-      title: 'Reason',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.reason' }),
       dataIndex: 'reason',
       ellipsis: true,
       render: (reason: string | undefined) => reason || '-',
     },
     {
-      title: 'Created At',
+      title: intl.formatMessage({ id: 'pages.inventory.list.history.column.createdAt' }),
       dataIndex: 'created_at',
       valueType: 'dateTime',
       width: 150,
@@ -260,19 +250,17 @@ const InventoryList: React.FC = () => {
   return (
     <PageContainer
       header={{
-        title: 'Inventory List',
-        subTitle: 'Manage inventory items',
+        title: intl.formatMessage({ id: 'pages.inventory.list.title' }),
+        subTitle: intl.formatMessage({ id: 'pages.inventory.list.subTitle' }),
       }}
     >
       {contextHolder}
 
       <ProTable<InventoryAPI.InventoryListItem, InventoryAPI.InventoryListParams>
-        headerTitle="Inventory Items"
+        headerTitle={intl.formatMessage({ id: 'pages.inventory.list.headerTitle' })}
         actionRef={actionRef}
         rowKey="sku_id"
-        search={{
-          labelWidth: 120,
-        }}
+        search={{ labelWidth: 120 }}
         request={async (params, sort) => {
           let sortParam: string | undefined;
           if (sort?.quantity) {
@@ -282,7 +270,6 @@ const InventoryList: React.FC = () => {
           } else {
             sortParam = 'sku_asc';
           }
-
           const response = await getInventoryList({
             sku_id: params.sku_id,
             status: params.status === 'all' ? undefined : params.status,
@@ -290,7 +277,6 @@ const InventoryList: React.FC = () => {
             page: params.current || 1,
             per_page: params.pageSize || 20,
           });
-
           return {
             data: response.items,
             success: true,
@@ -305,9 +291,11 @@ const InventoryList: React.FC = () => {
         }}
       />
 
-      {/* Detail Drawer */}
       <Drawer
-        title={`Inventory Detail - SKU ${selectedSkuId}`}
+        title={intl.formatMessage(
+          { id: 'pages.inventory.list.detail.title' },
+          { skuId: selectedSkuId },
+        )}
         placement="right"
         width={720}
         onClose={closeDrawer}
@@ -315,41 +303,45 @@ const InventoryList: React.FC = () => {
         extra={
           <Space>
             <Button onClick={() => selectedSkuId && fetchDetail(selectedSkuId)}>
-              Refresh
+              {intl.formatMessage({ id: 'pages.inventory.list.action.refresh' })}
             </Button>
             <Button
               type="primary"
               onClick={() => setAdjustModalVisible(true)}
               disabled={detailLoading}
             >
-              Adjust
+              {intl.formatMessage({ id: 'pages.inventory.list.action.adjust' })}
             </Button>
           </Space>
         }
       >
-        <ProCard title="Basic Information" loading={detailLoading}>
+        <ProCard
+          title={intl.formatMessage({ id: 'pages.inventory.list.detail.basicInformation' })}
+          loading={detailLoading}
+        >
           <ProDescriptions column={1}>
-            <ProDescriptions.Item label="SKU ID">
+            <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.inventory.list.detail.skuId' })}>
               {detail?.sku_id}
             </ProDescriptions.Item>
-            <ProDescriptions.Item label="Quantity">
-              <span style={{ fontSize: 18, fontWeight: 'bold' }}>
-                {detail?.quantity}
-              </span>
+            <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.inventory.list.detail.quantity' })}>
+              <span style={{ fontSize: 18, fontWeight: 'bold' }}>{detail?.quantity}</span>
             </ProDescriptions.Item>
-            <ProDescriptions.Item label="Status">
+            <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.inventory.list.detail.status' })}>
               <Badge status={statusInfo.badge} text={statusInfo.text} />
             </ProDescriptions.Item>
-            <ProDescriptions.Item label="Created At">
+            <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.inventory.list.detail.createdAt' })}>
               {detail?.created_at}
             </ProDescriptions.Item>
-            <ProDescriptions.Item label="Last Updated">
+            <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.inventory.list.detail.lastUpdated' })}>
               {detail?.last_updated_at}
             </ProDescriptions.Item>
           </ProDescriptions>
         </ProCard>
 
-        <ProCard title="Change History" style={{ marginTop: 16 }}>
+        <ProCard
+          title={intl.formatMessage({ id: 'pages.inventory.list.detail.changeHistory' })}
+          style={{ marginTop: 16 }}
+        >
           {selectedSkuId && (
             <ProTable<InventoryAPI.HistoryEntry>
               search={false}
@@ -367,20 +359,15 @@ const InventoryList: React.FC = () => {
                   total: response.pagination.total_items,
                 };
               }}
-              pagination={{
-                showSizeChanger: true,
-                defaultPageSize: 10,
-                size: 'small',
-              }}
+              pagination={{ showSizeChanger: true, defaultPageSize: 10, size: 'small' }}
               size="small"
             />
           )}
         </ProCard>
       </Drawer>
 
-      {/* Adjustment Modal */}
       <Modal
-        title="Adjust Inventory"
+        title={intl.formatMessage({ id: 'pages.inventory.list.modal.adjustTitle' })}
         open={adjustModalVisible}
         onCancel={() => {
           setAdjustModalVisible(false);
@@ -393,42 +380,46 @@ const InventoryList: React.FC = () => {
         <Form form={form} layout="vertical">
           <Form.Item
             name="adjustment_type"
-            label="Adjustment Type"
-            rules={[{ required: true, message: 'Please select adjustment type' }]}
+            label={intl.formatMessage({ id: 'pages.inventory.list.modal.adjustmentType' })}
+            rules={[{ required: true, message: intl.formatMessage({ id: 'pages.inventory.list.modal.selectAdjustmentType' }) }]}
             initialValue="increase"
           >
             <Radio.Group>
-              <Radio.Button value="increase">Increase</Radio.Button>
-              <Radio.Button value="decrease">Decrease</Radio.Button>
+              <Radio.Button value="increase">
+                {intl.formatMessage({ id: 'pages.inventory.list.modal.increase' })}
+              </Radio.Button>
+              <Radio.Button value="decrease">
+                {intl.formatMessage({ id: 'pages.inventory.list.modal.decrease' })}
+              </Radio.Button>
             </Radio.Group>
           </Form.Item>
 
           <Form.Item
             name="quantity"
-            label="Quantity"
+            label={intl.formatMessage({ id: 'pages.inventory.list.modal.quantity' })}
             rules={[
-              { required: true, message: 'Please enter quantity' },
-              { type: 'number', min: 1, message: 'Quantity must be at least 1' },
+              { required: true, message: intl.formatMessage({ id: 'pages.inventory.list.modal.enterQuantity' }) },
+              { type: 'number', min: 1, message: intl.formatMessage({ id: 'pages.inventory.list.modal.quantityMin' }) },
             ]}
           >
             <InputNumber
               style={{ width: '100%' }}
               min={1}
-              placeholder="Enter adjustment quantity"
+              placeholder={intl.formatMessage({ id: 'pages.inventory.list.modal.quantityPlaceholder' })}
             />
           </Form.Item>
 
           <Form.Item
             name="reason"
-            label="Reason"
+            label={intl.formatMessage({ id: 'pages.inventory.list.modal.reason' })}
             rules={[
-              { required: true, message: 'Please enter reason' },
-              { max: 500, message: 'Reason cannot exceed 500 characters' },
+              { required: true, message: intl.formatMessage({ id: 'pages.inventory.list.modal.enterReason' }) },
+              { max: 500, message: intl.formatMessage({ id: 'pages.inventory.list.modal.reasonMax' }) },
             ]}
           >
             <TextArea
               rows={3}
-              placeholder="Enter reason for adjustment"
+              placeholder={intl.formatMessage({ id: 'pages.inventory.list.modal.reasonPlaceholder' })}
               showCount
               maxLength={500}
             />
@@ -436,12 +427,12 @@ const InventoryList: React.FC = () => {
         </Form>
 
         <Alert
-          message="Note"
+          message={intl.formatMessage({ id: 'pages.inventory.list.modal.noteTitle' })}
           description={
             <span>
-              Current quantity: <strong>{detail?.quantity}</strong>
+              {intl.formatMessage({ id: 'pages.inventory.list.column.quantity' })}: <strong>{detail?.quantity}</strong>
               <br />
-              Last updated: {detail?.last_updated_at}
+              {intl.formatMessage({ id: 'pages.inventory.list.detail.lastUpdated' })}: {detail?.last_updated_at}
             </span>
           }
           type="info"

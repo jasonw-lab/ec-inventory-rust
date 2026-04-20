@@ -6,7 +6,7 @@ import {
   ProForm,
   ProFormText,
 } from '@ant-design/pro-components';
-import { history, useModel } from '@umijs/max';
+import { history, useIntl, useModel } from '@umijs/max';
 import { App, Badge, Divider, Tag } from 'antd';
 import React, { useState } from 'react';
 import { changeMyPassword, logout, TokenManager } from '@/services/auth';
@@ -18,19 +18,20 @@ const roleColorMap: Record<AuthAPI.UserRole, string> = {
   SERVICE: 'orange',
 };
 
-const roleLabelMap: Record<AuthAPI.UserRole, string> = {
-  ADMIN: '管理者',
-  OPERATOR: 'オペレーター',
-  VIEWER: '閲覧者',
-  SERVICE: 'サービス',
-};
-
 const UserProfile: React.FC = () => {
+  const intl = useIntl();
   const { initialState } = useModel('@@initialState');
   const { message } = App.useApp();
   const [submitting, setSubmitting] = useState(false);
 
   const currentUser = initialState?.currentUser as AuthAPI.CurrentUser | undefined;
+
+  const roleLabelMap: Record<AuthAPI.UserRole, string> = {
+    ADMIN: intl.formatMessage({ id: 'pages.system.role.admin' }),
+    OPERATOR: intl.formatMessage({ id: 'pages.system.role.operator' }),
+    VIEWER: intl.formatMessage({ id: 'pages.system.role.viewer' }),
+    SERVICE: intl.formatMessage({ id: 'pages.system.role.service' }),
+  };
 
   const handlePasswordChange = async (values: {
     currentPassword: string;
@@ -44,30 +45,25 @@ const UserProfile: React.FC = () => {
         new_password: values.newPassword,
       });
 
-      message.success('パスワードを変更しました。再ログインしてください');
+      message.success(intl.formatMessage({ id: 'pages.system.profile.message.passwordChangeSuccess' }));
 
-      // ログアウト処理
       try {
         await logout();
       } catch {
-        // ログアウトエラーは無視
+        // ignore logout error
       }
       TokenManager.clearTokens();
 
-      // ログイン画面にリダイレクト
-      setTimeout(() => {
-        history.replace('/user/login');
-      }, 1500);
-
+      setTimeout(() => { history.replace('/user/login'); }, 1500);
       return true;
     } catch (error: unknown) {
       const err = error as { response?: { status?: number } };
       if (err.response?.status === 401) {
-        message.error('現在のパスワードが正しくありません');
+        message.error(intl.formatMessage({ id: 'pages.system.profile.message.currentPasswordWrong' }));
       } else if (err.response?.status === 400) {
-        message.error('パスワードの形式が正しくありません');
+        message.error(intl.formatMessage({ id: 'pages.system.profile.message.passwordFormatInvalid' }));
       } else {
-        message.error('パスワードの変更に失敗しました');
+        message.error(intl.formatMessage({ id: 'pages.system.profile.message.passwordChangeFailed' }));
       }
       return false;
     } finally {
@@ -79,36 +75,42 @@ const UserProfile: React.FC = () => {
     return (
       <PageContainer>
         <div style={{ textAlign: 'center', padding: 50 }}>
-          ユーザー情報を読み込み中...
+          {intl.formatMessage({ id: 'pages.system.profile.loading' })}
         </div>
       </PageContainer>
     );
   }
 
   return (
-    <PageContainer title="マイプロフィール">
-      <ProCard title="プロフィール情報" style={{ marginBottom: 24 }}>
+    <PageContainer title={intl.formatMessage({ id: 'pages.system.profile.title' })}>
+      <ProCard
+        title={intl.formatMessage({ id: 'pages.system.profile.section.profileInfo' })}
+        style={{ marginBottom: 24 }}
+      >
         <ProDescriptions column={1} labelStyle={{ width: 140 }}>
-          <ProDescriptions.Item label="ユーザー名">
+          <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.system.profile.label.username' })}>
             {currentUser.username}
           </ProDescriptions.Item>
-          <ProDescriptions.Item label="ロール">
+          <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.system.profile.label.role' })}>
             <Tag color={roleColorMap[currentUser.role]}>
               {roleLabelMap[currentUser.role]}
             </Tag>
           </ProDescriptions.Item>
-          <ProDescriptions.Item label="アカウント状態">
+          <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.system.profile.label.accountStatus' })}>
             <Badge
               status={currentUser.is_active ? 'success' : 'default'}
-              text={currentUser.is_active ? '有効' : '無効'}
+              text={currentUser.is_active
+                ? intl.formatMessage({ id: 'pages.system.profile.status.active' })
+                : intl.formatMessage({ id: 'pages.system.profile.status.inactive' })
+              }
             />
           </ProDescriptions.Item>
-          <ProDescriptions.Item label="作成日">
+          <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.system.profile.label.createdAt' })}>
             {currentUser.created_at
               ? new Date(currentUser.created_at).toLocaleDateString('ja-JP')
               : '-'}
           </ProDescriptions.Item>
-          <ProDescriptions.Item label="最終ログイン">
+          <ProDescriptions.Item label={intl.formatMessage({ id: 'pages.system.profile.label.lastLogin' })}>
             {currentUser.last_login_at
               ? new Date(currentUser.last_login_at).toLocaleString('ja-JP')
               : '-'}
@@ -116,12 +118,12 @@ const UserProfile: React.FC = () => {
         </ProDescriptions>
       </ProCard>
 
-      <ProCard title="パスワード変更">
+      <ProCard title={intl.formatMessage({ id: 'pages.system.profile.section.passwordChange' })}>
         <ProForm
           onFinish={handlePasswordChange}
           submitter={{
             searchConfig: {
-              submitText: 'パスワードを変更',
+              submitText: intl.formatMessage({ id: 'pages.system.profile.action.submitButton' }),
             },
             render: (_, dom) => dom.pop(),
             submitButtonProps: {
@@ -134,10 +136,10 @@ const UserProfile: React.FC = () => {
         >
           <ProFormText.Password
             name="currentPassword"
-            label="現在のパスワード"
-            placeholder="現在のパスワードを入力"
+            label={intl.formatMessage({ id: 'pages.system.profile.label.currentPassword' })}
+            placeholder={intl.formatMessage({ id: 'pages.system.profile.placeholder.currentPassword' })}
             rules={[
-              { required: true, message: '現在のパスワードを入力してください' },
+              { required: true, message: intl.formatMessage({ id: 'pages.system.profile.validate.currentPasswordRequired' }) },
             ]}
           />
 
@@ -145,31 +147,33 @@ const UserProfile: React.FC = () => {
 
           <ProFormText.Password
             name="newPassword"
-            label="新しいパスワード"
-            placeholder="8文字以上"
-            extra="8文字以上で入力してください"
+            label={intl.formatMessage({ id: 'pages.system.profile.label.newPassword' })}
+            placeholder={intl.formatMessage({ id: 'pages.system.profile.placeholder.newPassword' })}
+            extra={intl.formatMessage({ id: 'pages.system.profile.extra.newPasswordLength' })}
             rules={[
-              { required: true, message: '新しいパスワードを入力してください' },
-              { min: 8, message: 'パスワードは8文字以上で入力してください' },
+              { required: true, message: intl.formatMessage({ id: 'pages.system.profile.validate.newPasswordRequired' }) },
+              { min: 8, message: intl.formatMessage({ id: 'pages.system.profile.validate.passwordMin' }) },
             ]}
           />
 
           <ProFormText.Password
             name="confirmPassword"
-            label="新しいパスワード（確認）"
-            placeholder="新しいパスワードを再入力"
+            label={intl.formatMessage({ id: 'pages.system.profile.label.confirmPassword' })}
+            placeholder={intl.formatMessage({ id: 'pages.system.profile.placeholder.confirmPassword' })}
             dependencies={['newPassword']}
             rules={[
               {
                 required: true,
-                message: '新しいパスワード（確認）を入力してください',
+                message: intl.formatMessage({ id: 'pages.system.profile.validate.confirmPasswordRequired' }),
               },
               ({ getFieldValue }) => ({
                 validator(_, value) {
                   if (!value || getFieldValue('newPassword') === value) {
                     return Promise.resolve();
                   }
-                  return Promise.reject(new Error('パスワードが一致しません'));
+                  return Promise.reject(
+                    new Error(intl.formatMessage({ id: 'pages.system.profile.validate.passwordMismatch' })),
+                  );
                 },
               }),
             ]}

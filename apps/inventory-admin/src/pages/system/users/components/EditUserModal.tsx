@@ -4,6 +4,7 @@ import {
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
+import { useIntl } from '@umijs/max';
 import { App, Divider, Typography } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { resetUserPassword, updateUser } from '@/services/auth';
@@ -27,15 +28,14 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
   onSuccess,
   onPasswordResetSuccess,
 }) => {
+  const intl = useIntl();
   const { message } = App.useApp();
   const [newPassword, setNewPassword] = useState('');
 
   const isSelf = user?.id === currentUserId;
 
   useEffect(() => {
-    if (!open) {
-      setNewPassword('');
-    }
+    if (!open) setNewPassword('');
   }, [open]);
 
   const handleFinish = async (values: {
@@ -48,13 +48,11 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
     try {
       const wasDeactivated = user.is_active && !values.is_active;
 
-      // ユーザー情報更新
       await updateUser(user.id, {
         role: values.role as Exclude<AuthAPI.UserRole, 'SERVICE'>,
         is_active: values.is_active,
       });
 
-      // パスワードリセット（入力がある場合のみ）
       if (values.newPassword && values.newPassword.length >= 8) {
         await resetUserPassword(user.id, { new_password: values.newPassword });
         onPasswordResetSuccess();
@@ -65,11 +63,16 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
     } catch (error: unknown) {
       const err = error as { response?: { status?: number; data?: { message?: string } } };
       if (err.response?.status === 400) {
-        message.error(err.response?.data?.message || '更新に失敗しました');
+        message.error(
+          intl.formatMessage(
+            { id: 'pages.system.users.edit.message.updateFailed' },
+            { msg: err.response?.data?.message || intl.formatMessage({ id: 'pages.system.users.edit.message.updateError' }) },
+          ),
+        );
       } else if (err.response?.status === 409) {
-        message.error('最後のADMINを無効化することはできません');
+        message.error(intl.formatMessage({ id: 'pages.system.users.edit.message.cannotDeactivateLastAdmin' }));
       } else {
-        message.error('ユーザーの更新に失敗しました');
+        message.error(intl.formatMessage({ id: 'pages.system.users.edit.message.updateError' }));
       }
       return false;
     }
@@ -79,7 +82,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
 
   return (
     <ModalForm
-      title={`ユーザー編集: ${user.username}`}
+      title={intl.formatMessage({ id: 'pages.system.users.edit.modal.title' }, { username: user.username })}
       open={open}
       modalProps={{
         onCancel,
@@ -95,46 +98,44 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
     >
       <ProFormText
         name="username_display"
-        label="ユーザー名"
+        label={intl.formatMessage({ id: 'pages.system.users.edit.label.username' })}
         initialValue={user.username}
         disabled
-        fieldProps={{
-          readOnly: true,
-        }}
-        extra="ユーザー名は変更できません"
+        fieldProps={{ readOnly: true }}
+        extra={intl.formatMessage({ id: 'pages.system.users.edit.extra.usernameReadonly' })}
       />
 
       <ProFormSelect
         name="role"
-        label="ロール"
+        label={intl.formatMessage({ id: 'pages.system.users.edit.label.role' })}
         disabled={isSelf}
         options={[
-          { label: '管理者 (ADMIN)', value: 'ADMIN' },
-          { label: 'オペレーター (OPERATOR)', value: 'OPERATOR' },
-          { label: '閲覧者 (VIEWER)', value: 'VIEWER' },
+          { label: intl.formatMessage({ id: 'pages.system.users.edit.option.admin' }), value: 'ADMIN' },
+          { label: intl.formatMessage({ id: 'pages.system.users.edit.option.operator' }), value: 'OPERATOR' },
+          { label: intl.formatMessage({ id: 'pages.system.users.edit.option.viewer' }), value: 'VIEWER' },
         ]}
-        rules={[{ required: true, message: 'ロールを選択してください' }]}
-        extra={isSelf ? '自分自身のロールは変更できません' : undefined}
+        rules={[{ required: true, message: intl.formatMessage({ id: 'pages.system.users.edit.validate.roleRequired' }) }]}
+        extra={isSelf ? intl.formatMessage({ id: 'pages.system.users.edit.extra.cannotChangeSelfRole' }) : undefined}
       />
 
       <ProFormRadio.Group
         name="is_active"
-        label="状態"
+        label={intl.formatMessage({ id: 'pages.system.users.edit.label.status' })}
         disabled={isSelf}
         options={[
-          { label: '有効', value: true },
-          { label: '無効', value: false },
+          { label: intl.formatMessage({ id: 'pages.system.users.edit.option.active' }), value: true },
+          { label: intl.formatMessage({ id: 'pages.system.users.edit.option.inactive' }), value: false },
         ]}
         rules={[{ required: true }]}
-        extra={isSelf ? '自分自身を無効化することはできません' : undefined}
+        extra={isSelf ? intl.formatMessage({ id: 'pages.system.users.edit.extra.cannotDeactivateSelf' }) : undefined}
       />
 
-      <Divider>パスワードリセット</Divider>
+      <Divider>{intl.formatMessage({ id: 'pages.system.users.edit.section.passwordReset' })}</Divider>
 
       <ProFormText.Password
         name="newPassword"
-        label="新しいパスワード"
-        placeholder="8文字以上（空欄の場合は変更なし）"
+        label={intl.formatMessage({ id: 'pages.system.users.edit.label.newPassword' })}
+        placeholder={intl.formatMessage({ id: 'pages.system.users.edit.placeholder.newPassword' })}
         fieldProps={{
           value: newPassword,
           onChange: (e) => setNewPassword(e.target.value),
@@ -143,7 +144,9 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
           {
             validator: (_, value) => {
               if (value && value.length > 0 && value.length < 8) {
-                return Promise.reject(new Error('パスワードは8文字以上で入力してください'));
+                return Promise.reject(
+                  new Error(intl.formatMessage({ id: 'pages.system.users.edit.validate.passwordMin' })),
+                );
               }
               return Promise.resolve();
             },
@@ -151,7 +154,7 @@ const EditUserModal: React.FC<EditUserModalProps> = ({
         ]}
       />
       <Text type="secondary" style={{ fontSize: 12 }}>
-        空欄の場合、パスワードは変更されません
+        {intl.formatMessage({ id: 'pages.system.users.edit.extra.passwordOptional' })}
       </Text>
     </ModalForm>
   );

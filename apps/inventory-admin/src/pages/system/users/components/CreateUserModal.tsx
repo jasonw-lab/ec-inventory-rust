@@ -3,6 +3,7 @@ import {
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
+import { useIntl } from '@umijs/max';
 import { App } from 'antd';
 import React from 'react';
 import { createUser } from '@/services/auth';
@@ -18,6 +19,7 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({
   onCancel,
   onSuccess,
 }) => {
+  const intl = useIntl();
   const { message } = App.useApp();
 
   const handleFinish = async (values: {
@@ -37,9 +39,9 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({
     } catch (error: unknown) {
       const err = error as { response?: { status?: number; data?: { message?: string } } };
       if (err.response?.status === 409) {
-        message.error('このユーザー名は既に使用されています');
+        message.error(intl.formatMessage({ id: 'pages.system.users.create.message.usernameTaken' }));
       } else {
-        message.error('ユーザーの作成に失敗しました');
+        message.error(intl.formatMessage({ id: 'pages.system.users.create.message.createFailed' }));
       }
       return false;
     }
@@ -47,7 +49,7 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({
 
   return (
     <ModalForm
-      title="新規ユーザー作成"
+      title={intl.formatMessage({ id: 'pages.system.users.create.modal.title' })}
       open={open}
       modalProps={{
         onCancel,
@@ -59,46 +61,48 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({
     >
       <ProFormText
         name="username"
-        label="ユーザー名"
-        placeholder="英数字とアンダースコアのみ"
+        label={intl.formatMessage({ id: 'pages.system.users.create.label.username' })}
+        placeholder={intl.formatMessage({ id: 'pages.system.users.create.placeholder.username' })}
         rules={[
-          { required: true, message: 'ユーザー名を入力してください' },
+          { required: true, message: intl.formatMessage({ id: 'pages.system.users.create.validate.usernameRequired' }) },
           {
             min: 3,
             max: 64,
-            message: '3〜64文字で入力してください',
+            message: intl.formatMessage({ id: 'pages.system.users.create.validate.usernameLength' }),
           },
           {
             pattern: /^[A-Za-z0-9_]+$/,
-            message: '英数字とアンダースコアのみ使用できます',
+            message: intl.formatMessage({ id: 'pages.system.users.create.validate.usernamePattern' }),
           },
         ]}
       />
 
       <ProFormText.Password
         name="password"
-        label="パスワード"
-        placeholder="8文字以上"
-        extra="8文字以上で入力してください"
+        label={intl.formatMessage({ id: 'pages.system.users.create.label.password' })}
+        placeholder={intl.formatMessage({ id: 'pages.system.users.create.placeholder.password' })}
+        extra={intl.formatMessage({ id: 'pages.system.users.create.extra.passwordLength' })}
         rules={[
-          { required: true, message: 'パスワードを入力してください' },
-          { min: 8, message: 'パスワードは8文字以上で入力してください' },
+          { required: true, message: intl.formatMessage({ id: 'pages.system.users.create.validate.passwordRequired' }) },
+          { min: 8, message: intl.formatMessage({ id: 'pages.system.users.create.validate.passwordMin' }) },
         ]}
       />
 
       <ProFormText.Password
         name="confirmPassword"
-        label="パスワード（確認）"
-        placeholder="パスワードを再入力"
+        label={intl.formatMessage({ id: 'pages.system.users.create.label.confirmPassword' })}
+        placeholder={intl.formatMessage({ id: 'pages.system.users.create.placeholder.confirmPassword' })}
         dependencies={['password']}
         rules={[
-          { required: true, message: 'パスワード（確認）を入力してください' },
+          { required: true, message: intl.formatMessage({ id: 'pages.system.users.create.validate.confirmPasswordRequired' }) },
           ({ getFieldValue }) => ({
             validator(_, value) {
               if (!value || getFieldValue('password') === value) {
                 return Promise.resolve();
               }
-              return Promise.reject(new Error('パスワードが一致しません'));
+              return Promise.reject(
+                new Error(intl.formatMessage({ id: 'pages.system.users.create.validate.passwordMismatch' })),
+              );
             },
           }),
         ]}
@@ -106,14 +110,14 @@ const CreateUserModal: React.FC<CreateUserModalProps> = ({
 
       <ProFormSelect
         name="role"
-        label="ロール"
+        label={intl.formatMessage({ id: 'pages.system.users.create.label.role' })}
         initialValue="OPERATOR"
         options={[
-          { label: '管理者 (ADMIN)', value: 'ADMIN' },
-          { label: 'オペレーター (OPERATOR)', value: 'OPERATOR' },
-          { label: '閲覧者 (VIEWER)', value: 'VIEWER' },
+          { label: intl.formatMessage({ id: 'pages.system.users.create.option.admin' }), value: 'ADMIN' },
+          { label: intl.formatMessage({ id: 'pages.system.users.create.option.operator' }), value: 'OPERATOR' },
+          { label: intl.formatMessage({ id: 'pages.system.users.create.option.viewer' }), value: 'VIEWER' },
         ]}
-        rules={[{ required: true, message: 'ロールを選択してください' }]}
+        rules={[{ required: true, message: intl.formatMessage({ id: 'pages.system.users.create.validate.roleRequired' }) }]}
       />
     </ModalForm>
   );

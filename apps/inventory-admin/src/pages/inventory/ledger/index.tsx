@@ -1,21 +1,22 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProTable } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useIntl } from '@umijs/max';
 import { Button, message, Tag } from 'antd';
 import { DownloadOutlined } from '@ant-design/icons';
 import React, { useRef } from 'react';
 import { getLedgerList, exportLedgerCsv } from '@/services/inventory/api';
 
-const operationTypeMap: Record<string, { color: string; text: string }> = {
-  DECREASE: { color: 'red', text: 'Decrease' },
-  COMPENSATE: { color: 'green', text: 'Compensate' },
-  ADJUSTMENT: { color: 'blue', text: 'Adjustment' },
-  INITIAL_LOAD: { color: 'default', text: 'Initial Load' },
-};
-
 const LedgerList: React.FC = () => {
+  const intl = useIntl();
   const actionRef = useRef<ActionType>();
   const searchParamsRef = useRef<InventoryAPI.LedgerListParams>({});
+
+  const operationTypeMap: Record<string, { color: string; text: string }> = {
+    DECREASE: { color: 'red', text: intl.formatMessage({ id: 'pages.inventory.ledger.type.decrease' }) },
+    COMPENSATE: { color: 'green', text: intl.formatMessage({ id: 'pages.inventory.ledger.type.compensate' }) },
+    ADJUSTMENT: { color: 'blue', text: intl.formatMessage({ id: 'pages.inventory.ledger.type.adjustment' }) },
+    INITIAL_LOAD: { color: 'default', text: intl.formatMessage({ id: 'pages.inventory.ledger.type.initialLoad' }) },
+  };
 
   const handleExport = async () => {
     try {
@@ -28,15 +29,15 @@ const LedgerList: React.FC = () => {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      message.success('Export completed');
+      message.success(intl.formatMessage({ id: 'pages.inventory.ledger.message.exportSuccess' }));
     } catch {
-      message.error('Export failed');
+      message.error(intl.formatMessage({ id: 'pages.inventory.ledger.message.exportFailed' }));
     }
   };
 
   const columns: ProColumns<InventoryAPI.LedgerEntry>[] = [
     {
-      title: 'Date/Time',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.dateTime' }),
       dataIndex: 'created_at',
       valueType: 'dateTime',
       sorter: true,
@@ -44,7 +45,7 @@ const LedgerList: React.FC = () => {
       width: 180,
     },
     {
-      title: 'Date Range',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.dateRange' }),
       dataIndex: 'dateRange',
       valueType: 'dateTimeRange',
       hideInTable: true,
@@ -56,7 +57,7 @@ const LedgerList: React.FC = () => {
       },
     },
     {
-      title: 'SKU ID',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.skuId' }),
       dataIndex: 'sku_id',
       valueType: 'text',
       width: 120,
@@ -67,19 +68,17 @@ const LedgerList: React.FC = () => {
       ),
     },
     {
-      title: 'Operation Type',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.operationType' }),
       dataIndex: 'operation_type',
       valueType: 'select',
       width: 130,
       valueEnum: {
-        DECREASE: { text: 'Decrease' },
-        COMPENSATE: { text: 'Compensate' },
-        ADJUSTMENT: { text: 'Adjustment' },
-        INITIAL_LOAD: { text: 'Initial Load' },
+        DECREASE: { text: intl.formatMessage({ id: 'pages.inventory.ledger.type.decrease' }) },
+        COMPENSATE: { text: intl.formatMessage({ id: 'pages.inventory.ledger.type.compensate' }) },
+        ADJUSTMENT: { text: intl.formatMessage({ id: 'pages.inventory.ledger.type.adjustment' }) },
+        INITIAL_LOAD: { text: intl.formatMessage({ id: 'pages.inventory.ledger.type.initialLoad' }) },
       },
-      fieldProps: {
-        mode: 'multiple',
-      },
+      fieldProps: { mode: 'multiple' },
       render: (_, record) => {
         const info = operationTypeMap[record.operation_type] || {
           color: 'default',
@@ -89,7 +88,7 @@ const LedgerList: React.FC = () => {
       },
     },
     {
-      title: 'Change',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.change' }),
       dataIndex: 'change_amount',
       valueType: 'digit',
       hideInSearch: true,
@@ -105,21 +104,21 @@ const LedgerList: React.FC = () => {
       },
     },
     {
-      title: 'Before',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.before' }),
       dataIndex: 'before_quantity',
       valueType: 'digit',
       hideInSearch: true,
       width: 80,
     },
     {
-      title: 'After',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.after' }),
       dataIndex: 'after_quantity',
       valueType: 'digit',
       hideInSearch: true,
       width: 80,
     },
     {
-      title: 'Operation ID',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.operationId' }),
       dataIndex: 'operation_id',
       valueType: 'text',
       ellipsis: true,
@@ -127,7 +126,7 @@ const LedgerList: React.FC = () => {
       copyable: true,
     },
     {
-      title: 'Reason',
+      title: intl.formatMessage({ id: 'pages.inventory.ledger.column.reason' }),
       dataIndex: 'reason',
       valueType: 'text',
       hideInSearch: true,
@@ -139,28 +138,21 @@ const LedgerList: React.FC = () => {
   return (
     <PageContainer
       header={{
-        title: 'Ledger History',
-        subTitle: 'Inventory change history',
+        title: intl.formatMessage({ id: 'pages.inventory.ledger.title' }),
+        subTitle: intl.formatMessage({ id: 'pages.inventory.ledger.subTitle' }),
       }}
     >
       <ProTable<InventoryAPI.LedgerEntry, InventoryAPI.LedgerListParams>
-        headerTitle="Ledger Entries"
+        headerTitle={intl.formatMessage({ id: 'pages.inventory.ledger.headerTitle' })}
         actionRef={actionRef}
         rowKey="id"
-        search={{
-          labelWidth: 120,
-        }}
+        search={{ labelWidth: 120 }}
         toolBarRender={() => [
-          <Button
-            key="export"
-            icon={<DownloadOutlined />}
-            onClick={handleExport}
-          >
-            CSV Export
+          <Button key="export" icon={<DownloadOutlined />} onClick={handleExport}>
+            {intl.formatMessage({ id: 'pages.inventory.ledger.action.export' })}
           </Button>,
         ]}
         request={async (params) => {
-          // Handle multiple operation types
           let operationType: string | undefined;
           if (params.operation_type) {
             if (Array.isArray(params.operation_type)) {
@@ -180,7 +172,6 @@ const LedgerList: React.FC = () => {
             per_page: params.pageSize || 20,
           };
 
-          // Store for export
           searchParamsRef.current = {
             sku_id: queryParams.sku_id,
             operation_type: queryParams.operation_type,
@@ -190,7 +181,6 @@ const LedgerList: React.FC = () => {
           };
 
           const response = await getLedgerList(queryParams);
-
           return {
             data: response.entries,
             success: true,

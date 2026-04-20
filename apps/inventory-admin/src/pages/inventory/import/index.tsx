@@ -1,6 +1,6 @@
 import type { ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProCard, ProTable } from '@ant-design/pro-components';
-import { history } from '@umijs/max';
+import { history, useIntl } from '@umijs/max';
 import {
   Badge,
   Button,
@@ -21,6 +21,7 @@ const { Dragger } = Upload;
 const { Text, Paragraph } = Typography;
 
 const ImportPage: React.FC = () => {
+  const intl = useIntl();
   const [messageApi, contextHolder] = message.useMessage();
   const [file, setFile] = useState<File | null>(null);
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -51,11 +52,9 @@ const ImportPage: React.FC = () => {
     setPreviewLoading(true);
     try {
       const response = await previewImport(csvFile, type);
-
       if (!response || !response.rows || !response.stats) {
         throw new Error('Invalid response from server');
       }
-
       setPreviewData(response);
     } catch (error: unknown) {
       const err = error as { message?: string };
@@ -68,9 +67,7 @@ const ImportPage: React.FC = () => {
 
   const handleImportTypeChange = async (type: InventoryAPI.ImportType) => {
     setImportType(type);
-    if (file) {
-      await fetchPreview(file, type);
-    }
+    if (file) await fetchPreview(file, type);
   };
 
   const handleCancel = () => {
@@ -83,20 +80,16 @@ const ImportPage: React.FC = () => {
     if (!previewData) return;
 
     if (previewData.stats.valid === 0) {
-      messageApi.error('No valid rows to import');
+      messageApi.error(intl.formatMessage({ id: 'pages.inventory.import.message.noValidRows' }));
       return;
     }
 
-    // Filter valid rows only
     const validRows: InventoryAPI.ImportRow[] = previewData.rows
       .filter((row) => row.action !== 'error')
-      .map((row) => ({
-        sku_id: row.sku_id,
-        quantity: row.quantity,
-      }));
+      .map((row) => ({ sku_id: row.sku_id, quantity: row.quantity }));
 
     if (validRows.length === 0) {
-      messageApi.error('No valid rows to import');
+      messageApi.error(intl.formatMessage({ id: 'pages.inventory.import.message.noValidRows' }));
       return;
     }
 
@@ -114,19 +107,25 @@ const ImportPage: React.FC = () => {
 
       if (response.failed > 0) {
         messageApi.warning(
-          `${response.processed} items imported, ${response.failed} errors`,
+          intl.formatMessage(
+            { id: 'pages.inventory.import.message.partialSuccess' },
+            { processed: response.processed, failed: response.failed },
+          ),
         );
       } else {
-        messageApi.success(`${response.processed} items imported successfully`);
+        messageApi.success(
+          intl.formatMessage(
+            { id: 'pages.inventory.import.message.importSuccess' },
+            { processed: response.processed },
+          ),
+        );
       }
 
-      setTimeout(() => {
-        history.push('/inventory/list');
-      }, 1500);
+      setTimeout(() => { history.push('/inventory/list'); }, 1500);
     } catch (error: unknown) {
       clearInterval(progressInterval);
       const err = error as { message?: string };
-      messageApi.error(err?.message || 'Import failed');
+      messageApi.error(err?.message || intl.formatMessage({ id: 'pages.inventory.import.message.importFailed' }));
       setProgress(0);
     } finally {
       setExecuting(false);
@@ -148,9 +147,9 @@ const ImportPage: React.FC = () => {
 
   const getActionTag = (action: string) => {
     const actionMap: Record<string, { color: string; text: string }> = {
-      new: { color: 'green', text: 'New' },
-      update: { color: 'blue', text: 'Update' },
-      error: { color: 'red', text: 'Error' },
+      new: { color: 'green', text: intl.formatMessage({ id: 'pages.inventory.import.action.new' }) },
+      update: { color: 'blue', text: intl.formatMessage({ id: 'pages.inventory.import.action.update' }) },
+      error: { color: 'red', text: intl.formatMessage({ id: 'pages.inventory.import.action.error' }) },
     };
     const info = actionMap[action] || { color: 'default', text: action };
     return <Tag color={info.color}>{info.text}</Tag>;
@@ -158,72 +157,66 @@ const ImportPage: React.FC = () => {
 
   const getStatusBadge = (action: string, error: string | null) => {
     if (action === 'error') {
-      return <Badge status="error" text={error || 'Error'} />;
+      return <Badge status="error" text={error || intl.formatMessage({ id: 'pages.inventory.import.action.error' })} />;
     }
-    return <Badge status="success" text="Valid" />;
+    return <Badge status="success" text={intl.formatMessage({ id: 'pages.inventory.import.status.valid' })} />;
   };
 
   const previewColumns: ProColumns<InventoryAPI.ImportPreviewRow>[] = [
     {
-      title: 'Row',
+      title: intl.formatMessage({ id: 'pages.inventory.import.column.row' }),
       dataIndex: 'row_number',
       width: 60,
     },
     {
-      title: 'SKU ID',
+      title: intl.formatMessage({ id: 'pages.inventory.import.column.skuId' }),
       dataIndex: 'sku_id',
       width: 100,
       render: (_, record) => record.sku_id || '-',
     },
     {
-      title: 'Quantity',
+      title: intl.formatMessage({ id: 'pages.inventory.import.column.quantity' }),
       dataIndex: 'quantity',
       width: 80,
     },
     {
-      title: 'Current',
+      title: intl.formatMessage({ id: 'pages.inventory.import.column.current' }),
       dataIndex: 'current_quantity',
       width: 80,
       render: (_, record) => record.current_quantity ?? '-',
     },
     {
-      title: 'Action',
+      title: intl.formatMessage({ id: 'pages.inventory.import.column.action' }),
       dataIndex: 'action',
       width: 100,
       render: (_, record) => getActionTag(record.action),
     },
     {
-      title: 'Status',
+      title: intl.formatMessage({ id: 'pages.inventory.import.column.status' }),
       dataIndex: 'error',
       render: (_, record) => getStatusBadge(record.action, record.error),
     },
   ];
 
   const importTypeOptions = [
-    {
-      value: 'new_only',
-      label: 'New only (Skip existing SKUs)',
-    },
-    {
-      value: 'overwrite',
-      label: 'Overwrite (Replace existing quantities)',
-    },
-    {
-      value: 'adjust',
-      label: 'Adjust (Add/subtract from existing)',
-    },
+    { value: 'new_only', label: intl.formatMessage({ id: 'pages.inventory.import.type.newOnly' }) },
+    { value: 'overwrite', label: intl.formatMessage({ id: 'pages.inventory.import.type.overwrite' }) },
+    { value: 'adjust', label: intl.formatMessage({ id: 'pages.inventory.import.type.adjust' }) },
   ];
 
   return (
     <PageContainer
       header={{
-        title: 'Data Import',
-        subTitle: 'Import inventory data from CSV',
+        title: intl.formatMessage({ id: 'pages.inventory.import.title' }),
+        subTitle: intl.formatMessage({ id: 'pages.inventory.import.subTitle' }),
       }}
     >
       {contextHolder}
 
-      <ProCard title="CSV File Upload" style={{ marginBottom: 16 }}>
+      <ProCard
+        title={intl.formatMessage({ id: 'pages.inventory.import.section.fileUpload' })}
+        style={{ marginBottom: 16 }}
+      >
         <Dragger
           name="file"
           accept=".csv"
@@ -237,15 +230,15 @@ const ImportPage: React.FC = () => {
             <InboxOutlined />
           </p>
           <p className="ant-upload-text">
-            Click or drag CSV file to this area to upload
+            {intl.formatMessage({ id: 'pages.inventory.import.upload.text' })}
           </p>
           <p className="ant-upload-hint">
-            Support for single CSV file upload. Max 10,000 rows.
+            {intl.formatMessage({ id: 'pages.inventory.import.upload.hint' })}
           </p>
         </Dragger>
 
         <div style={{ marginTop: 16 }}>
-          <Text strong>Import Type:</Text>
+          <Text strong>{intl.formatMessage({ id: 'pages.inventory.import.label.importType' })}</Text>
           <Radio.Group
             style={{ marginLeft: 16 }}
             value={importType}
@@ -264,14 +257,10 @@ const ImportPage: React.FC = () => {
       </ProCard>
 
       <ProCard
-        title="CSV Format"
+        title={intl.formatMessage({ id: 'pages.inventory.import.section.csvFormat' })}
         extra={
-          <Button
-            icon={<DownloadOutlined />}
-            onClick={handleDownloadTemplate}
-            size="small"
-          >
-            Download Template
+          <Button icon={<DownloadOutlined />} onClick={handleDownloadTemplate} size="small">
+            {intl.formatMessage({ id: 'pages.inventory.import.action.downloadTemplate' })}
           </Button>
         }
         style={{ marginBottom: 16 }}
@@ -288,17 +277,17 @@ const ImportPage: React.FC = () => {
 
       {previewData && (
         <>
-          <ProCard title="Preview" style={{ marginBottom: 16 }}>
+          <ProCard
+            title={intl.formatMessage({ id: 'pages.inventory.import.section.preview' })}
+            style={{ marginBottom: 16 }}
+          >
             <ProTable<InventoryAPI.ImportPreviewRow>
               dataSource={previewData.rows}
               columns={previewColumns}
               rowKey="row_number"
               search={false}
               options={false}
-              pagination={{
-                pageSize: 10,
-                showSizeChanger: true,
-              }}
+              pagination={{ pageSize: 10, showSizeChanger: true }}
               loading={previewLoading}
               size="small"
             />
@@ -307,31 +296,31 @@ const ImportPage: React.FC = () => {
           <ProCard style={{ marginBottom: 16 }}>
             <Space size="large">
               <Text>
-                Valid: <Text strong type="success">{previewData.stats.valid}</Text>
+                {intl.formatMessage({ id: 'pages.inventory.import.stats.valid' })}{' '}
+                <Text strong type="success">{previewData.stats.valid}</Text>
               </Text>
               <Text>
-                Errors: <Text strong type="danger">{previewData.stats.errors}</Text>
+                {intl.formatMessage({ id: 'pages.inventory.import.stats.errors' })}{' '}
+                <Text strong type="danger">{previewData.stats.errors}</Text>
               </Text>
               <Text>
-                Skipped: <Text strong>{previewData.stats.skipped}</Text>
+                {intl.formatMessage({ id: 'pages.inventory.import.stats.skipped' })}{' '}
+                <Text strong>{previewData.stats.skipped}</Text>
               </Text>
               <Text>
-                Total: <Text strong>{previewData.stats.total}</Text>
+                {intl.formatMessage({ id: 'pages.inventory.import.stats.total' })}{' '}
+                <Text strong>{previewData.stats.total}</Text>
               </Text>
             </Space>
 
             {executing && (
-              <Progress
-                percent={progress}
-                status="active"
-                style={{ marginTop: 16 }}
-              />
+              <Progress percent={progress} status="active" style={{ marginTop: 16 }} />
             )}
 
             <div style={{ marginTop: 16, textAlign: 'right' }}>
               <Space>
                 <Button onClick={handleCancel} disabled={executing}>
-                  Cancel
+                  {intl.formatMessage({ id: 'pages.inventory.import.action.cancel' })}
                 </Button>
                 <Button
                   type="primary"
@@ -339,7 +328,7 @@ const ImportPage: React.FC = () => {
                   loading={executing}
                   disabled={previewData.stats.valid === 0}
                 >
-                  Execute Import
+                  {intl.formatMessage({ id: 'pages.inventory.import.action.executeImport' })}
                 </Button>
               </Space>
             </div>

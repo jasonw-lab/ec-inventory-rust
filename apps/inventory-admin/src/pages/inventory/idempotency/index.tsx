@@ -1,28 +1,30 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { PageContainer, ProCard, ProDescriptions, ProTable } from '@ant-design/pro-components';
+import { useIntl } from '@umijs/max';
 import { Badge, Tag } from 'antd';
 import React, { useRef, useState } from 'react';
 import { getIdempotencyRecords } from '@/services/inventory/api';
 
-const statusMap: Record<string, { status: 'success' | 'warning' | 'error'; text: string }> = {
-  APPLIED: { status: 'success', text: 'Applied' },
-  SKIPPED: { status: 'warning', text: 'Skipped' },
-  FAILED: { status: 'error', text: 'Failed' },
-};
-
-const operationTypeMap: Record<string, { color: string; text: string }> = {
-  DECREASE: { color: 'red', text: 'Decrease' },
-  COMPENSATE: { color: 'green', text: 'Compensate' },
-  INQUIRE: { color: 'blue', text: 'Inquire' },
-};
-
 const IdempotencyRecords: React.FC = () => {
+  const intl = useIntl();
   const actionRef = useRef<ActionType>();
   const [selectedRecord, setSelectedRecord] = useState<InventoryAPI.IdempotencyRecord | null>(null);
 
+  const statusMap: Record<string, { status: 'success' | 'warning' | 'error'; text: string }> = {
+    APPLIED: { status: 'success', text: intl.formatMessage({ id: 'pages.inventory.idempotency.status.applied' }) },
+    SKIPPED: { status: 'warning', text: intl.formatMessage({ id: 'pages.inventory.idempotency.status.skipped' }) },
+    FAILED: { status: 'error', text: intl.formatMessage({ id: 'pages.inventory.idempotency.status.failed' }) },
+  };
+
+  const operationTypeMap: Record<string, { color: string; text: string }> = {
+    DECREASE: { color: 'red', text: intl.formatMessage({ id: 'pages.inventory.idempotency.type.decrease' }) },
+    COMPENSATE: { color: 'green', text: intl.formatMessage({ id: 'pages.inventory.idempotency.type.compensate' }) },
+    INQUIRE: { color: 'blue', text: intl.formatMessage({ id: 'pages.inventory.idempotency.type.inquire' }) },
+  };
+
   const columns: ProColumns<InventoryAPI.IdempotencyRecord>[] = [
     {
-      title: 'Operation ID',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.operationId' }),
       dataIndex: 'operation_id',
       valueType: 'text',
       ellipsis: true,
@@ -30,18 +32,16 @@ const IdempotencyRecords: React.FC = () => {
       copyable: true,
     },
     {
-      title: 'Operation Type',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.operationType' }),
       dataIndex: 'operation_type',
       valueType: 'select',
       width: 120,
       valueEnum: {
-        DECREASE: { text: 'Decrease' },
-        COMPENSATE: { text: 'Compensate' },
-        INQUIRE: { text: 'Inquire' },
+        DECREASE: { text: intl.formatMessage({ id: 'pages.inventory.idempotency.type.decrease' }) },
+        COMPENSATE: { text: intl.formatMessage({ id: 'pages.inventory.idempotency.type.compensate' }) },
+        INQUIRE: { text: intl.formatMessage({ id: 'pages.inventory.idempotency.type.inquire' }) },
       },
-      fieldProps: {
-        mode: 'multiple',
-      },
+      fieldProps: { mode: 'multiple' },
       render: (_, record) => {
         const info = operationTypeMap[record.operation_type] || {
           color: 'default',
@@ -51,46 +51,44 @@ const IdempotencyRecords: React.FC = () => {
       },
     },
     {
-      title: 'SKU ID',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.skuId' }),
       dataIndex: 'sku_id',
       valueType: 'text',
       width: 100,
       hideInSearch: true,
     },
     {
-      title: 'Quantity',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.quantity' }),
       dataIndex: 'quantity',
       valueType: 'digit',
       width: 80,
       hideInSearch: true,
     },
     {
-      title: 'Status',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.status' }),
       dataIndex: 'status',
       valueType: 'select',
       width: 100,
       valueEnum: {
-        APPLIED: { text: 'Applied' },
-        SKIPPED: { text: 'Skipped' },
-        FAILED: { text: 'Failed' },
+        APPLIED: { text: intl.formatMessage({ id: 'pages.inventory.idempotency.status.applied' }) },
+        SKIPPED: { text: intl.formatMessage({ id: 'pages.inventory.idempotency.status.skipped' }) },
+        FAILED: { text: intl.formatMessage({ id: 'pages.inventory.idempotency.status.failed' }) },
       },
-      fieldProps: {
-        mode: 'multiple',
-      },
+      fieldProps: { mode: 'multiple' },
       render: (_, record) => {
         const info = statusMap[record.status] || { status: 'default' as const, text: record.status };
         return <Badge status={info.status} text={info.text} />;
       },
     },
     {
-      title: 'Seen Count',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.seenCount' }),
       dataIndex: 'seen_count',
       valueType: 'digit',
       width: 80,
       hideInSearch: true,
     },
     {
-      title: 'Created At',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.createdAt' }),
       dataIndex: 'created_at',
       valueType: 'dateTime',
       width: 180,
@@ -98,7 +96,7 @@ const IdempotencyRecords: React.FC = () => {
       hideInSearch: true,
     },
     {
-      title: 'Last Seen',
+      title: intl.formatMessage({ id: 'pages.inventory.idempotency.column.lastSeen' }),
       dataIndex: 'last_seen_at',
       valueType: 'dateTime',
       width: 180,
@@ -109,17 +107,15 @@ const IdempotencyRecords: React.FC = () => {
   return (
     <PageContainer
       header={{
-        title: 'Idempotency Records',
-        subTitle: 'Operation idempotency investigation',
+        title: intl.formatMessage({ id: 'pages.inventory.idempotency.title' }),
+        subTitle: intl.formatMessage({ id: 'pages.inventory.idempotency.subTitle' }),
       }}
     >
       <ProTable<InventoryAPI.IdempotencyRecord, InventoryAPI.IdempotencyListParams>
-        headerTitle="Idempotency Records"
+        headerTitle={intl.formatMessage({ id: 'pages.inventory.idempotency.headerTitle' })}
         actionRef={actionRef}
         rowKey="operation_id"
-        search={{
-          labelWidth: 120,
-        }}
+        search={{ labelWidth: 120 }}
         onRow={(record) => ({
           onClick: () => setSelectedRecord(record),
           style: {
@@ -128,24 +124,16 @@ const IdempotencyRecords: React.FC = () => {
           },
         })}
         request={async (params) => {
-          // Handle multiple statuses
           let statuses: string | undefined;
           if (params.status) {
-            if (Array.isArray(params.status)) {
-              statuses = params.status.join(',');
-            } else {
-              statuses = params.status;
-            }
+            statuses = Array.isArray(params.status) ? params.status.join(',') : params.status;
           }
 
-          // Handle multiple operation types
           let operationTypes: string | undefined;
           if (params.operation_type) {
-            if (Array.isArray(params.operation_type)) {
-              operationTypes = params.operation_type.join(',');
-            } else {
-              operationTypes = params.operation_type;
-            }
+            operationTypes = Array.isArray(params.operation_type)
+              ? params.operation_type.join(',')
+              : params.operation_type;
           }
 
           const queryParams: InventoryAPI.IdempotencyListParams = {
@@ -157,7 +145,6 @@ const IdempotencyRecords: React.FC = () => {
           };
 
           const response = await getIdempotencyRecords(queryParams);
-
           return {
             data: response.records,
             success: true,
@@ -174,10 +161,12 @@ const IdempotencyRecords: React.FC = () => {
 
       {selectedRecord && (
         <ProCard
-          title="Record Details"
+          title={intl.formatMessage({ id: 'pages.inventory.idempotency.modal.detailsTitle' })}
           style={{ marginTop: 16 }}
           extra={
-            <a onClick={() => setSelectedRecord(null)}>Close</a>
+            <a onClick={() => setSelectedRecord(null)}>
+              {intl.formatMessage({ id: 'pages.inventory.idempotency.action.close' })}
+            </a>
           }
         >
           <ProDescriptions<InventoryAPI.IdempotencyRecord>
@@ -185,12 +174,12 @@ const IdempotencyRecords: React.FC = () => {
             dataSource={selectedRecord}
             columns={[
               {
-                title: 'Operation ID',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.operationId' }),
                 dataIndex: 'operation_id',
                 copyable: true,
               },
               {
-                title: 'Operation Type',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.operationType' }),
                 dataIndex: 'operation_type',
                 render: (_, record) => {
                   const info = operationTypeMap[record.operation_type];
@@ -198,15 +187,15 @@ const IdempotencyRecords: React.FC = () => {
                 },
               },
               {
-                title: 'SKU ID',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.skuId' }),
                 dataIndex: 'sku_id',
               },
               {
-                title: 'Quantity',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.quantity' }),
                 dataIndex: 'quantity',
               },
               {
-                title: 'Status',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.status' }),
                 dataIndex: 'status',
                 render: (_, record) => {
                   const info = statusMap[record.status];
@@ -214,21 +203,21 @@ const IdempotencyRecords: React.FC = () => {
                 },
               },
               {
-                title: 'Seen Count',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.seenCount' }),
                 dataIndex: 'seen_count',
               },
               {
-                title: 'Created At',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.createdAt' }),
                 dataIndex: 'created_at',
                 valueType: 'dateTime',
               },
               {
-                title: 'Last Seen At',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.lastSeenAt' }),
                 dataIndex: 'last_seen_at',
                 valueType: 'dateTime',
               },
               {
-                title: 'Error Message',
+                title: intl.formatMessage({ id: 'pages.inventory.idempotency.modal.errorMessage' }),
                 dataIndex: 'error_message',
                 span: 2,
                 render: (_, record) => record.error_message || '-',

@@ -7,7 +7,7 @@ import {
 } from '@ant-design/icons';
 import { PageContainer, StatisticCard } from '@ant-design/pro-components';
 import { Area } from '@ant-design/plots';
-import { history, useRequest } from '@umijs/max';
+import { history, useIntl, useRequest } from '@umijs/max';
 import { Badge, Button, Card, Col, Row, Table, theme, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs from 'dayjs';
@@ -23,9 +23,9 @@ const { useToken } = theme;
 
 const InventoryDashboard: React.FC = () => {
   const { token } = useToken();
+  const intl = useIntl();
   const [autoRefresh, setAutoRefresh] = useState(true);
 
-  // Fetch dashboard summary
   const {
     data: summary,
     loading: summaryLoading,
@@ -34,7 +34,6 @@ const InventoryDashboard: React.FC = () => {
     pollingInterval: autoRefresh ? 60000 : 0,
   });
 
-  // Fetch dashboard alerts
   const {
     data: alerts,
     loading: alertsLoading,
@@ -43,7 +42,6 @@ const InventoryDashboard: React.FC = () => {
     pollingInterval: autoRefresh ? 60000 : 0,
   });
 
-  // Fetch chart data
   const {
     data: chartData,
     loading: chartLoading,
@@ -58,10 +56,9 @@ const InventoryDashboard: React.FC = () => {
     refreshChart();
   }, [refreshSummary, refreshAlerts, refreshChart]);
 
-  // Alert table columns
   const alertColumns: ColumnsType<InventoryAPI.AlertItem> = [
     {
-      title: 'SKU ID',
+      title: intl.formatMessage({ id: 'pages.inventory.dashboard.columnSkuId' }),
       dataIndex: 'sku_id',
       key: 'sku_id',
       render: (skuId: number) => (
@@ -69,7 +66,7 @@ const InventoryDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Quantity',
+      title: intl.formatMessage({ id: 'pages.inventory.dashboard.columnQuantity' }),
       dataIndex: 'quantity',
       key: 'quantity',
       render: (quantity: number) => (
@@ -77,24 +74,26 @@ const InventoryDashboard: React.FC = () => {
       ),
     },
     {
-      title: 'Last Updated',
+      title: intl.formatMessage({ id: 'pages.inventory.dashboard.columnLastUpdated' }),
       dataIndex: 'last_updated_at',
       key: 'last_updated_at',
       render: (date: string) => dayjs(date).format('YYYY-MM-DD HH:mm:ss'),
     },
   ];
 
-  // Transform chart data for Area chart
+  const decreaseLabel = intl.formatMessage({ id: 'pages.inventory.dashboard.chartSeriesDecrease' });
+  const compensateLabel = intl.formatMessage({ id: 'pages.inventory.dashboard.chartSeriesCompensate' });
+
   const transformedChartData = React.useMemo(() => {
     if (!chartData?.data) return [];
     const result: { hour: string; type: string; count: number }[] = [];
     chartData.data.forEach((point: InventoryAPI.ChartDataPoint) => {
       const hourLabel = dayjs(point.hour).format('HH:00');
-      result.push({ hour: hourLabel, type: 'Decrease', count: point.decrease_count });
-      result.push({ hour: hourLabel, type: 'Compensate', count: point.compensate_count });
+      result.push({ hour: hourLabel, type: decreaseLabel, count: point.decrease_count });
+      result.push({ hour: hourLabel, type: compensateLabel, count: point.compensate_count });
     });
     return result;
-  }, [chartData]);
+  }, [chartData, decreaseLabel, compensateLabel]);
 
   const chartConfig = {
     data: transformedChartData,
@@ -104,11 +103,10 @@ const InventoryDashboard: React.FC = () => {
     smooth: true,
     areaStyle: { fillOpacity: 0.6 },
     legend: { position: 'top' as const },
-    xAxis: { title: { text: 'Hour' } },
-    yAxis: { title: { text: 'Count' } },
+    xAxis: { title: { text: intl.formatMessage({ id: 'pages.inventory.dashboard.chartXAxis' }) } },
+    yAxis: { title: { text: intl.formatMessage({ id: 'pages.inventory.dashboard.chartYAxis' }) } },
   };
 
-  // Calculate normal stock count
   const normalStockCount = summary
     ? summary.total_skus - summary.out_of_stock_count - summary.low_stock_count
     : 0;
@@ -116,20 +114,31 @@ const InventoryDashboard: React.FC = () => {
   return (
     <PageContainer
       header={{
-        title: 'Inventory Dashboard',
-        subTitle: 'Real-time inventory monitoring',
+        title: intl.formatMessage({ id: 'pages.inventory.dashboard.title' }),
+        subTitle: intl.formatMessage({ id: 'pages.inventory.dashboard.subTitle' }),
         extra: [
-          <Tooltip key="auto-refresh" title={autoRefresh ? 'Auto-refresh ON (1 min)' : 'Auto-refresh OFF'}>
+          <Tooltip
+            key="auto-refresh"
+            title={intl.formatMessage({
+              id: autoRefresh
+                ? 'pages.inventory.dashboard.autoRefreshOn'
+                : 'pages.inventory.dashboard.autoRefreshOff',
+            })}
+          >
             <Button
               type={autoRefresh ? 'primary' : 'default'}
               icon={<ReloadOutlined spin={autoRefresh} />}
               onClick={() => setAutoRefresh(!autoRefresh)}
             >
-              {autoRefresh ? 'Auto' : 'Manual'}
+              {intl.formatMessage({
+                id: autoRefresh
+                  ? 'pages.inventory.dashboard.autoRefreshAuto'
+                  : 'pages.inventory.dashboard.autoRefreshManual',
+              })}
             </Button>
           </Tooltip>,
           <Button key="refresh" icon={<ReloadOutlined />} onClick={handleRefresh}>
-            Refresh
+            {intl.formatMessage({ id: 'pages.inventory.dashboard.refresh' })}
           </Button>,
         ],
       }}
@@ -139,7 +148,7 @@ const InventoryDashboard: React.FC = () => {
         <Col xs={24} sm={12} lg={6}>
           <StatisticCard
             statistic={{
-              title: 'Total SKUs',
+              title: intl.formatMessage({ id: 'pages.inventory.dashboard.totalSkus' }),
               value: summary?.total_skus ?? '-',
               icon: <DatabaseOutlined style={{ fontSize: 24, color: token.colorPrimary }} />,
             }}
@@ -149,7 +158,7 @@ const InventoryDashboard: React.FC = () => {
         <Col xs={24} sm={12} lg={6}>
           <StatisticCard
             statistic={{
-              title: 'Out of Stock',
+              title: intl.formatMessage({ id: 'pages.inventory.dashboard.outOfStock' }),
               value: summary?.out_of_stock_count ?? '-',
               icon: <ExclamationCircleOutlined style={{ fontSize: 24, color: token.colorError }} />,
               valueStyle: { color: token.colorError },
@@ -160,9 +169,16 @@ const InventoryDashboard: React.FC = () => {
         <Col xs={24} sm={12} lg={6}>
           <StatisticCard
             statistic={{
-              title: 'Low Stock',
+              title: intl.formatMessage({ id: 'pages.inventory.dashboard.lowStock' }),
               value: summary?.low_stock_count ?? '-',
-              description: <span>Threshold: &lt; {summary?.low_stock_threshold ?? 10}</span>,
+              description: (
+                <span>
+                  {intl.formatMessage(
+                    { id: 'pages.inventory.dashboard.lowStockThreshold' },
+                    { threshold: summary?.low_stock_threshold ?? 10 },
+                  )}
+                </span>
+              ),
               icon: <WarningOutlined style={{ fontSize: 24, color: token.colorWarning }} />,
               valueStyle: { color: token.colorWarning },
             }}
@@ -172,7 +188,7 @@ const InventoryDashboard: React.FC = () => {
         <Col xs={24} sm={12} lg={6}>
           <StatisticCard
             statistic={{
-              title: 'Normal Stock',
+              title: intl.formatMessage({ id: 'pages.inventory.dashboard.normalStock' }),
               value: normalStockCount,
               icon: <DatabaseOutlined style={{ fontSize: 24, color: token.colorSuccess }} />,
               valueStyle: { color: token.colorSuccess },
@@ -185,12 +201,15 @@ const InventoryDashboard: React.FC = () => {
       {/* Chart */}
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         <Col span={24}>
-          <Card title="Inventory Operations (Last 24 Hours)" loading={chartLoading}>
+          <Card
+            title={intl.formatMessage({ id: 'pages.inventory.dashboard.chartTitle' })}
+            loading={chartLoading}
+          >
             {transformedChartData.length > 0 ? (
               <Area {...chartConfig} height={300} />
             ) : (
               <Text type="secondary" style={{ display: 'block', textAlign: 'center', padding: 50 }}>
-                No operation data available
+                {intl.formatMessage({ id: 'pages.inventory.dashboard.noChartData' })}
               </Text>
             )}
           </Card>
@@ -204,13 +223,18 @@ const InventoryDashboard: React.FC = () => {
             title={
               <span>
                 <Badge status="error" />
-                Out of Stock Alerts ({alerts?.out_of_stock?.length ?? 0})
+                {intl.formatMessage({ id: 'pages.inventory.dashboard.outOfStockAlerts' })}
+                {` (${alerts?.out_of_stock?.length ?? 0})`}
               </span>
             }
             loading={alertsLoading}
             extra={
-              <Button type="link" size="small" onClick={() => history.push('/inventory/list?status=out_of_stock')}>
-                View All
+              <Button
+                type="link"
+                size="small"
+                onClick={() => history.push('/inventory/list?status=out_of_stock')}
+              >
+                {intl.formatMessage({ id: 'pages.inventory.dashboard.viewAll' })}
               </Button>
             }
           >
@@ -220,7 +244,9 @@ const InventoryDashboard: React.FC = () => {
               rowKey="sku_id"
               pagination={false}
               size="small"
-              locale={{ emptyText: 'No out of stock items' }}
+              locale={{
+                emptyText: intl.formatMessage({ id: 'pages.inventory.dashboard.noOutOfStock' }),
+              }}
             />
           </Card>
         </Col>
@@ -229,13 +255,18 @@ const InventoryDashboard: React.FC = () => {
             title={
               <span>
                 <Badge status="warning" />
-                Low Stock Warnings ({alerts?.low_stock?.length ?? 0})
+                {intl.formatMessage({ id: 'pages.inventory.dashboard.lowStockWarnings' })}
+                {` (${alerts?.low_stock?.length ?? 0})`}
               </span>
             }
             loading={alertsLoading}
             extra={
-              <Button type="link" size="small" onClick={() => history.push('/inventory/list?status=low_stock')}>
-                View All
+              <Button
+                type="link"
+                size="small"
+                onClick={() => history.push('/inventory/list?status=low_stock')}
+              >
+                {intl.formatMessage({ id: 'pages.inventory.dashboard.viewAll' })}
               </Button>
             }
           >
@@ -245,7 +276,9 @@ const InventoryDashboard: React.FC = () => {
               rowKey="sku_id"
               pagination={false}
               size="small"
-              locale={{ emptyText: 'No low stock items' }}
+              locale={{
+                emptyText: intl.formatMessage({ id: 'pages.inventory.dashboard.noLowStock' }),
+              }}
             />
           </Card>
         </Col>
@@ -258,7 +291,7 @@ const InventoryDashboard: React.FC = () => {
             <Card>
               <StatisticCard
                 statistic={{
-                  title: 'Failed Operations (Last 24 Hours)',
+                  title: intl.formatMessage({ id: 'pages.inventory.dashboard.failedOperations' }),
                   value: alerts.error_count,
                   icon: <AlertOutlined style={{ fontSize: 24, color: token.colorError }} />,
                   valueStyle: { color: token.colorError },
