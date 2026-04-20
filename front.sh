@@ -117,6 +117,8 @@ echo "Installing dependencies..."
 if [ -f package-lock.json ]; then
     HUSKY=0 npm ci --no-audit --no-fund
 else
+    echo "No package-lock.json found; removing existing node_modules for a clean npm install..."
+    rm -rf node_modules
     HUSKY=0 npm install --no-audit --no-fund
 fi
 

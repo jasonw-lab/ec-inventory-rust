@@ -31,6 +31,7 @@ const UserManagement: React.FC = () => {
   const access = useAccess();
   const { initialState } = useModel('@@initialState');
   const currentUserId = initialState?.currentUser?.id;
+  const isDemo = initialState?.currentUser?.username === 'demo';
 
   const handleCreateSuccess = () => {
     message.success('ユーザーを作成しました');
@@ -118,6 +119,10 @@ const UserManagement: React.FC = () => {
       render: (_, record) => {
         // SERVICEロールは編集ボタン非表示
         if (record.role === 'SERVICE') {
+          return null;
+        }
+        // demoユーザーはADMINユーザーを編集不可
+        if (isDemo && record.role === 'ADMIN') {
           return null;
         }
         return (

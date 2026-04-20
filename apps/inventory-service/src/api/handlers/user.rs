@@ -182,6 +182,20 @@ pub async fn handle_update_user(
         return Err(ApiError::Forbidden("Admin access required".to_string()));
     }
 
+    // demo ユーザーは ADMIN ユーザーを更新不可
+    if claims.username == "demo" {
+        let target = state
+            .auth_service
+            .get_me(user_id)
+            .await
+            .map_err(ApiError::from)?;
+        if target.role == Role::Admin {
+            return Err(ApiError::Forbidden(
+                "demo user cannot modify admin users".to_string(),
+            ));
+        }
+    }
+
     req.validate()
         .map_err(|e| ApiError::ValidationError(e.to_string()))?;
 
@@ -216,6 +230,20 @@ pub async fn handle_reset_user_password(
 ) -> Result<(StatusCode, Json<ResetUserPasswordResponse>), ApiError> {
     if claims.role != Role::Admin {
         return Err(ApiError::Forbidden("Admin access required".to_string()));
+    }
+
+    // demo ユーザーは ADMIN ユーザーのパスワードリセット不可
+    if claims.username == "demo" {
+        let target = state
+            .auth_service
+            .get_me(user_id)
+            .await
+            .map_err(ApiError::from)?;
+        if target.role == Role::Admin {
+            return Err(ApiError::Forbidden(
+                "demo user cannot reset admin user passwords".to_string(),
+            ));
+        }
     }
 
     req.validate()

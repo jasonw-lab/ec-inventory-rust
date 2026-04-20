@@ -3,7 +3,7 @@
 -- Goal:
 -- - Provide "plenty" of demo data for daily demos across ~3 months
 --   (2026-02-01 .. 2026-04-30), including idempotency and ledger rows.
--- - Provide auth demo users (admin, operator, viewer) per ADR-009.
+-- - Provide auth demo users (admin, operator, viewer, demo) per ADR-009.
 --
 -- Prerequisites:
 -- - Run schema first: docs/db/inventory_v0.2.sql
@@ -19,15 +19,9 @@
 -- - Operations are inserted with status APPLIED, FAILED, or SKIPPED.
 -- - Only APPLIED operations affect the inventory ledger.
 -- - Inventory current quantities are updated to match the APPLIED ledger operations.
--- - Password for all demo users: "demo1234" (Argon2id hash below).
+-- - Password for demo users: admin="admin123", others="demo1234" (Argon2id hash below).
 --
--- ⚠️  WARNING (Q1/Q2 - 2026-02-22):
--- The password_hash values below are PLACEHOLDER strings, NOT real Argon2id hashes.
--- Importing this file as-is will INSERT users whose passwords CANNOT be verified
--- by the application (argon2::verify_encoded() will return an error).
---
--- To create working demo users, choose one of:
---   (A) Use the application API after startup:
+-- To recreate demo users via API after startup:
 --       POST /v1/admin/users  with username/password/role
 --   (B) Replace the DEMO_SALT_* and DEMO_HASH_* placeholders with real
 --       Argon2id hashes generated via a seed script:
@@ -360,49 +354,57 @@ DROP TEMPORARY TABLE IF EXISTS tmp_events;
 --    Hash generated with Argon2id (memory=19456KB, iterations=2, parallelism=1)
 -- ============================================================
 --
--- ⚠️  PLACEHOLDER HASHES — NOT VALID Argon2id (see file header for details)
--- Note: In production, passwords are hashed at runtime by the application.
--- Replace DEMO_SALT_* and DEMO_HASH_* with real pre-computed hashes before use.
 INSERT INTO users (id, username, password_hash, role, is_active, created_at, updated_at, last_login_at)
 VALUES
-  -- admin user
+  -- admin user (password: admin123)
   (
     '550e8400-e29b-41d4-a716-446655440001',
     'admin',
-    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_ADMIN$DEMO_HASH_ADMIN_demo1234',
+    '$argon2id$v=19$m=19456,t=2,p=1$ct2LOadUeJDe7QfEJz9TqQ$4IAb8/kQT07C0sxuVNwBxHOu8Q2PFCZulRnmgge60NI',
     'ADMIN',
     TRUE,
     '2026-02-01 00:00:00.000000',
     '2026-02-21 10:00:00.000000',
     '2026-02-21 10:00:00.000000'
   ),
-  -- operator user
+  -- demo user (password: demo1234) — shows 在庫管理 and システム管理 only
+  (
+    '550e8400-e29b-41d4-a716-446655440005',
+    'demo',
+    '$argon2id$v=19$m=19456,t=2,p=1$5i/fMXF68T6lJyJrfznZKQ$qDLDKuaaNf+CpRRyXZjRdDTLppVi7DS5FiZCcpp5OHU',
+    'ADMIN',
+    TRUE,
+    '2026-02-01 00:00:00.000000',
+    '2026-02-21 10:00:00.000000',
+    '2026-02-21 10:00:00.000000'
+  ),
+  -- operator user (password: demo1234)
   (
     '550e8400-e29b-41d4-a716-446655440002',
     'operator',
-    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_OPER$DEMO_HASH_OPER_demo1234',
+    '$argon2id$v=19$m=19456,t=2,p=1$JL4E7ekxurj4tptn6rZ9pQ$9CQo2/jHZovPMG3/ROMJN8Ln8OvpZKystCSDxBVMqwg',
     'OPERATOR',
     TRUE,
     '2026-02-01 00:00:00.000000',
     '2026-02-15 14:30:00.000000',
     '2026-02-15 14:30:00.000000'
   ),
-  -- viewer user
+  -- viewer user (password: demo1234)
   (
     '550e8400-e29b-41d4-a716-446655440003',
     'viewer',
-    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_VIEW$DEMO_HASH_VIEW_demo1234',
+    '$argon2id$v=19$m=19456,t=2,p=1$sMInsqPlp+b4aVdrEIKy5Q$HowNU6JG5KcE20bfSapCSkfw2ji3SlA4c4uyOtCiKvo',
     'VIEWER',
     TRUE,
     '2026-02-01 00:00:00.000000',
     '2026-02-10 09:15:00.000000',
     '2026-02-10 09:15:00.000000'
   ),
-  -- inactive user (for testing deactivation)
+  -- inactive user (password: demo1234, for testing deactivation)
   (
     '550e8400-e29b-41d4-a716-446655440004',
     'inactive_user',
-    '$argon2id$v=19$m=19456,t=2,p=1$DEMO_SALT_INACT$DEMO_HASH_INACT_demo1234',
+    '$argon2id$v=19$m=19456,t=2,p=1$usN4x5qWN1XYTyrVqwCFbA$wBD0WxxChfNxtAxTMLRkf/tVSwaCxb6v1tc5NnLM0ZI',
     'OPERATOR',
     FALSE,
     '2026-02-01 00:00:00.000000',

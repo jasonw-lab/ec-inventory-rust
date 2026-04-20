@@ -112,6 +112,7 @@ export default [
     path: '/dashboard',
     name: 'dashboard',
     icon: 'dashboard',
+    access: 'canFullMenu',
     routes: [
       {
         path: '/dashboard',
@@ -141,6 +142,7 @@ export default [
     path: '/form',
     icon: 'form',
     name: 'form',
+    access: 'canFullMenu',
     routes: [
       {
         path: '/form',
@@ -170,6 +172,7 @@ export default [
     path: '/list',
     icon: 'table',
     name: 'list',
+    access: 'canFullMenu',
     routes: [
       {
         path: '/list/search',
@@ -228,6 +231,7 @@ export default [
     path: '/profile',
     name: 'profile',
     icon: 'profile',
+    access: 'canFullMenu',
     routes: [
       {
         path: '/profile',
@@ -251,6 +255,7 @@ export default [
     name: 'result',
     icon: 'CheckCircleOutlined',
     path: '/result',
+    access: 'canFullMenu',
     routes: [
       {
         path: '/result',
@@ -274,6 +279,7 @@ export default [
     name: 'exception',
     icon: 'warning',
     path: '/exception',
+    access: 'canFullMenu',
     routes: [
       {
         path: '/exception',
@@ -303,6 +309,7 @@ export default [
     name: 'account',
     icon: 'user',
     path: '/account',
+    access: 'canFullMenu',
     routes: [
       {
         path: '/account',
