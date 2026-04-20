@@ -17,6 +17,17 @@ fi
 # パス設定（スクリプトの場所を基準に相対パス）
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_DIR="$SCRIPT_DIR"
+
+# BASEPATH 設定優先度:
+#   1. ~/.bashrc で設定済みの BASEPATH
+#   2. docker/.env に記載された BASEPATH
+#   3. ハードコードされたデフォルト値
+if [[ -z "${BASEPATH:-}" ]] && [[ -f "$SCRIPT_DIR/docker/.env" ]]; then
+    _dotenv_basepath=$(grep -E '^BASEPATH=' "$SCRIPT_DIR/docker/.env" | head -1 | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+    if [[ -n "$_dotenv_basepath" ]]; then
+        BASEPATH="$_dotenv_basepath"
+    fi
+fi
 BASEPATH="${BASEPATH:-/Users/wangjw/Dev/_Env/_demo/seata-mode}"
 BACKUP_DIR="${BASEPATH}/nginx/apps-env/ec-inventory-rust"
 

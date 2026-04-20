@@ -1,0 +1,122 @@
+name: Deploy
+
+on:
+  push:
+    branches:
+      - trial/cicd
+
+jobs:
+  detect-changes:
+    runs-on: ubuntu-latest
+    outputs:
+      front_sh: ${{ steps.filter.outputs.front_sh }}
+      back_sh: ${{ steps.filter.outputs.back_sh }}
+      inventory_admin: ${{ steps.filter.outputs.inventory_admin }}
+      inventory_service: ${{ steps.filter.outputs.inventory_service }}
+      docker_files: ${{ steps.filter.outputs.docker_files }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            front_sh:
+              - 'front.sh'
+            back_sh:
+              - 'back.sh'
+            inventory_admin:
+              - 'apps/inventory-admin/**'
+            inventory_service:
+              - 'apps/inventory-service/**'
+            docker_files:
+              - 'docker/**'
+
+  deploy-frontend:
+    needs: detect-changes
+    if: |
+      needs.detect-changes.outputs.front_sh == 'true' ||
+      needs.detect-changes.outputs.inventory_admin == 'true'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST || vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER || vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || vars.DEPLOY_PATH }}
+      BASEPATH: ${{ secrets.BASEPATH || vars.BASEPATH }}
+    steps:
+      - name: Validate deployment configuration
+        run: |
+          missing=()
+
+          [ -n "${DEPLOY_HOST}" ] || missing+=("DEPLOY_HOST")
+          [ -n "${DEPLOY_USER}" ] || missing+=("DEPLOY_USER")
+          [ -n "${DEPLOY_PATH}" ] || missing+=("DEPLOY_PATH")
+          [ -n "${{ secrets.DEPLOY_SSH_KEY }}" ] || missing+=("DEPLOY_SSH_KEY")
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing deployment configuration: ${missing[*]}"
+            echo "::error::Set these as GitHub repository/environment secrets or variables before running deploy."
+            exit 1
+          fi
+
+      - name: Deploy frontend
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ env.DEPLOY_HOST }}
+          username: ${{ env.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 45m
+          script: |
+            set -e
+            cd ${{ env.DEPLOY_PATH }}
+            git pull --ff-only || echo "Warning: pre-deploy git pull skipped"
+            if [ -n "${{ env.BASEPATH }}" ]; then
+              export BASEPATH='${{ env.BASEPATH }}'
+            fi
+            ./front.sh
+
+  deploy-backend:
+    needs: detect-changes
+    if: |
+      needs.detect-changes.outputs.back_sh == 'true' ||
+      needs.detect-changes.outputs.inventory_service == 'true' ||
+      needs.detect-changes.outputs.docker_files == 'true'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST || vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER || vars.DEPLOY_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || vars.DEPLOY_PATH }}
+      BASEPATH: ${{ secrets.BASEPATH || vars.BASEPATH }}
+    steps:
+      - name: Validate deployment configuration
+        run: |
+          missing=()
+
+          [ -n "${DEPLOY_HOST}" ] || missing+=("DEPLOY_HOST")
+          [ -n "${DEPLOY_USER}" ] || missing+=("DEPLOY_USER")
+          [ -n "${DEPLOY_PATH}" ] || missing+=("DEPLOY_PATH")
+          [ -n "${{ secrets.DEPLOY_SSH_KEY }}" ] || missing+=("DEPLOY_SSH_KEY")
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing deployment configuration: ${missing[*]}"
+            echo "::error::Set these as GitHub repository/environment secrets or variables before running deploy."
+            exit 1
+          fi
+
+      - name: Deploy backend
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ env.DEPLOY_HOST }}
+          username: ${{ env.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 30m
+          script: |
+            set -e
+            cd ${{ env.DEPLOY_PATH }}
+            git pull --ff-only || echo "Warning: pre-deploy git pull skipped"
+            if [ -n "${{ env.BASEPATH }}" ]; then
+              export BASEPATH='${{ env.BASEPATH }}'
+            fi
+            ./back.sh
